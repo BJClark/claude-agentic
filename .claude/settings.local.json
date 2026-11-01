@@ -38,7 +38,8 @@
       "Skill(skill-builder)",
       "Bash(awk -F: '{sum+=$NF} END {print sum}')",
       "Read(//Users/willclark/.claude/**)",
-      "Read(//Users/willclark/.claude/plugins/**)"
+      "Read(//Users/willclark/.claude/plugins/**)",
+      "Bash(echo \"exit:$?\")"
     ]
   }
 }
