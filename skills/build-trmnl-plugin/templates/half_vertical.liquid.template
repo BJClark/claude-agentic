@@ -1,0 +1,19 @@
+{% comment %}
+half_vertical.liquid — left or right half of the screen (narrow, tall). Stack content
+in a column; avoid wide tables/rows that would force horizontal scrolling/truncation.
+{% endcomment %}
+<div class="screen">
+  <div class="view view--half_vertical">
+    <div class="layout layout--col layout--center gap">
+
+      <span class="value value--large value--tnums">{{ __PRIMARY_METRIC_FIELD__ }}</span>
+      <span class="label label--gray">__PRIMARY_METRIC_LABEL__</span>
+
+    </div>
+  </div>
+
+  <div class="title_bar">
+    <img class="image" src="https://usetrmnl.com/images/plugins/trmnl--render.svg" />
+    <span class="title">__PLUGIN_NAME__</span>
+  </div>
+</div>

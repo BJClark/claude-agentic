@@ -1,0 +1,12 @@
+{% comment %}
+shared.liquid — prepended before every view renders. Use for:
+  1. Reusable {% template %}/{% render %} chunks referenced from full/half/quadrant views.
+  2. Shared <style> blocks. Remember {% render %} does not auto-inherit scope — pass
+     every variable a chunk needs explicitly, e.g. {% render "row", trmnl: trmnl %}.
+See references/trmnl-liquid-filters.md for the full filter/tag reference.
+{% endcomment %}
+
+{% template __COMPONENT_NAME__ %}
+  {% comment %} A reusable row/card — render this from full/half/quadrant instead of
+  duplicating markup across view files. {% endcomment %}
+{% endtemplate %}

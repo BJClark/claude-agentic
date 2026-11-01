@@ -1,0 +1,21 @@
+---
+# Local dev config for `trmnlp serve`. Never committed with real secrets — use env
+# interpolation. NOTE: {{ env.VAR }} here is a THIRD interpolation context, distinct
+# from Liquid {{ }} in .liquid files and ##{{ }} in settings.yml. See
+# references/trmnl-overview.md and references/trmnlp-cli.md.
+
+watch:
+  - src
+  - .trmnlp.yml
+
+custom_fields:
+  __FIELD_KEYNAME__: "{{ env.__ENV_VAR_NAME__ }}"
+
+time_zone: __IANA_TIMEZONE__   # e.g. America/New_York — for local trmnl.user testing only
+
+# variables:
+#   trmnl:
+#     user:
+#       name: Test User
+#     plugin_settings:
+#       instance_name: __PLUGIN_NAME__

@@ -1,0 +1,19 @@
+{% comment %}
+half_horizontal.liquid — top or bottom half of the screen (wide, short). Keep content
+denser than full.liquid's hero treatment; this view has roughly half the vertical space.
+{% endcomment %}
+<div class="screen">
+  <div class="view view--half_horizontal">
+    <div class="layout layout--row layout--center gap">
+
+      <span class="value value--large value--tnums">{{ __PRIMARY_METRIC_FIELD__ }}</span>
+      <span class="label label--gray">__PRIMARY_METRIC_LABEL__</span>
+
+    </div>
+  </div>
+
+  <div class="title_bar">
+    <img class="image" src="https://usetrmnl.com/images/plugins/trmnl--render.svg" />
+    <span class="title">__PLUGIN_NAME__</span>
+  </div>
+</div>

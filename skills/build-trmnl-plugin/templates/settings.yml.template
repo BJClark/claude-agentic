@@ -1,0 +1,31 @@
+---
+# Fill in the __UPPERCASE__ tokens. Delete whichever strategy-specific block(s) don't apply.
+
+# required
+name: __PLUGIN_NAME__
+strategy: __STRATEGY__          # polling | webhook | static
+
+# generic options
+refresh_interval: __REFRESH_INTERVAL__   # minutes; must be one of: 15 | 60 | 360 | 720 | 1440
+no_screen_padding: 'no'          # 'no' | 'yes' — quotes required (YAML 1.1 bareword gotcha)
+dark_mode: 'no'                  # 'no' | 'yes' — quotes required
+
+# polling strategy only — delete this block if strategy is not polling.
+# NOTE: interpolation here is ##{{ variable }} (double-hash), NOT plain Liquid {{ }}.
+# See references/trmnl-overview.md for why this differs from .liquid files.
+polling_verb: GET                 # GET | POST
+polling_url: __POLLING_URL__      # one URL, or multiple (one per line) namespaced as IDX_0/IDX_1/...
+polling_headers: ''               # '&' delimited, '=' separated, e.g. Authorization=Bearer ##{{ token }}
+# polling_body: ''                # used only when polling_verb: POST
+
+# static strategy only — delete this block if strategy is not static.
+# static_data: '{"example": "replace with real fixture JSON while iterating on layout"}'
+
+# custom plugin form fields (optional) — fields a user fills in when installing this plugin.
+# Each keyname becomes ##{{ keyname }} inside polling_url/polling_headers/polling_body,
+# and {{ keyname }} inside .liquid templates.
+custom_fields:
+- keyname: __FIELD_KEYNAME__
+  name: __FIELD_LABEL__
+  field_type: string              # string | select (needs `options:`) | author_bio
+  help_text: __FIELD_HELP_TEXT__

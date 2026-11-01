@@ -1,0 +1,24 @@
+{% comment %}
+full.liquid — the 800x480 primary view. Build for 1-bit (pure black/white) first;
+layer 2bit:/4bit: variants only as enhancement. See references/trmnl-framework-css.md.
+
+Fill in the __UPPERCASE__ tokens below; everything else (including {{ }} expressions)
+is real Liquid and should be left as-is or extended, not treated as a placeholder.
+{% endcomment %}
+<div class="screen">
+  <div class="view view--full">
+    <div class="layout layout--col layout--stretch-x gap">
+
+      {% comment %} Replace with the plugin's real hero content. {% endcomment %}
+      <span class="value value--xlarge value--tnums">{{ __PRIMARY_METRIC_FIELD__ }}</span>
+      <span class="label label--gray">__PRIMARY_METRIC_LABEL__</span>
+
+    </div>
+  </div>
+
+  <div class="title_bar">
+    <img class="image" src="https://usetrmnl.com/images/plugins/trmnl--render.svg" />
+    <span class="title">__PLUGIN_NAME__</span>
+    <span class="instance">{{ trmnl.plugin_settings.instance_name }}</span>
+  </div>
+</div>

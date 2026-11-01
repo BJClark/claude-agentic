@@ -1,0 +1,14 @@
+{% comment %}
+quadrant.liquid — one quarter of the screen, the smallest view. Show exactly one
+number/fact — this is not the place for a label + description + footnote.
+{% endcomment %}
+<div class="screen">
+  <div class="view view--quadrant">
+    <div class="layout layout--col layout--center">
+
+      <span class="value value--tnums">{{ __PRIMARY_METRIC_FIELD__ }}</span>
+      <span class="label label--small label--gray">__PRIMARY_METRIC_LABEL__</span>
+
+    </div>
+  </div>
+</div>
