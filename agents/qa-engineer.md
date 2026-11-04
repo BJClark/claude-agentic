@@ -26,7 +26,7 @@ When presented with completed development work, you will:
    - Performance testing for critical paths
 
 3. **Execute Comprehensive Testing**: Use all available tools to verify functionality:
-   - Run existing test suites and analyze results
+   - Run existing test suites and analyze results. In Rex (`$REX_SESSION` set and `rex whoami --json` succeeds), run suites in a visible pane and read the exit status plus a trimmed `rex capture` tail, per `~/.claude/skills/qrspi/references/rex.md` §2; otherwise run them directly
    - Use curl to test API endpoints with various inputs (valid, invalid, edge cases)
    - Leverage MCP servers and other testing tools
    - Test error conditions and boundary cases

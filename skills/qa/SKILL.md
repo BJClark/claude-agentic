@@ -101,6 +101,8 @@ Then wait for user input.
      - **Target URL**: Where should I test this feature?
      - Options should cover: localhost with common ports, staging URL, production URL, other (I'll provide)
 
+   - **Rex dev-server pane (optional)**: if Rex mode is on ([Rex reference](../qrspi/references/rex.md) §1) and nothing is serving the target URL, offer to start the app in a pane. Confirm the service or command with `AskUserQuestion` (project-specific; prefer a pitchfork daemon if the project has one, see Rex reference §3), open it with `--focus=false`, and confirm readiness by capturing the pane for its startup message before navigating. Close the pane when QA finishes if you opened it.
+
 2. **Verify the environment is ready**:
    - Navigate to the target URL in Chrome
    - Confirm the page loads successfully

@@ -1,7 +1,7 @@
 ---
 name: qrspi
 description: "Drive a Linear ticket through the full Q→R→S→P→I lifecycle: Qualify → Research → Spec → Plan → Implement. Runs ONE step per invocation, designed for /loop /qrspi ENG-123. Each step delegates to the appropriate role-skill, gates before destructive actions, and halts on block or anti-loop detection."
-argument-hint: "[TICKET-ID]"
+argument-hint: "[TICKET-ID ...]"
 model: sonnet
 allowed-tools: Read, Grep, Glob, Bash, Task, AskUserQuestion, TodoWrite, Skill
 ---
@@ -55,6 +55,27 @@ When a TICKET-ID is provided:
 5. **Run the anti-loop check** (see Stop-State section).
 
 6. **Dispatch to the appropriate stage** per the Per-Stage Dispatch section below.
+
+## Fan-out (multiple tickets, Rex only)
+
+If `$ARGUMENTS` contains **two or more** ticket IDs, this is a fan-out request. Follow [references/rex.md](references/rex.md) §1 to detect Rex mode. If Rex is not available, say so and ask which single ticket to drive now — do not drive several tickets inline in one session.
+
+In Rex mode, gate first with `AskUserQuestion`: *"Open one Rex tab per ticket ([IDs]), each running its own `/loop /qrspi <ticket>` in a separate git worktree?"* Options: *Yes, open tabs*, *Drive only the first ticket here*, *Cancel*. On confirmation, for each ticket:
+
+```sh
+rex window new -s "$REX_SESSION" "<TICKET> · starting" -c "$PWD" --focus=false --json -- claude --worktree "<TICKET>" "/loop /qrspi <TICKET>"
+```
+
+Each ticket gets its own worktree because parallel `implement-plan` runs sharing one checkout would collide on the branch and working tree. Each tab's state file therefore lives in that worktree's `thoughts/shared/qrspi/`. Each tab keeps its own gates, so you answer them in that tab. Then list the opened tab names and end the turn. Do not drive any ticket yourself in a fan-out turn.
+
+## Tab status (Rex only)
+
+When Rex mode is on, after every state-file write rename your own tab so a glance at the tab bar shows where each ticket stands (own window id: `rex block inspect "$REX_BLOCK" --json | jq -r '.block.window_id'`, see [references/rex.md](references/rex.md) §4):
+
+- `halt` null → `<TICKET> · <last_stage>`
+- `halt` non-null → `<TICKET> · HALTED (<halt>)`
+
+Skip silently if any Rex call fails; this is cosmetic.
 
 ## Initial Response (without ticket)
 
@@ -172,7 +193,7 @@ updated: 2026-05-30
 - `halt`: `null` | `needs-user` | `blocked` | `terminal`. Any non-null value stops the loop.
 - `updated`: ISO date of last write (`YYYY-MM-DD`).
 
-After a stage completes successfully: re-fetch Linear status, write the state file with updated fields, and end the turn cleanly.
+After a stage completes successfully: re-fetch Linear status, write the state file with updated fields, update the tab status (see **Tab status**), and end the turn cleanly.
 
 ## Stop-State / Anti-Loop Guard
 

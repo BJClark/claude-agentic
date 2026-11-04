@@ -3,7 +3,7 @@ name: babysit-pr
 description: "Monitor a PR end-to-end: run initial QA, watch CI, auto-fix trivial failures, address review comments by editing code (not replying), gate engineering decisions via AskUserQuestion, and poll on a schedule until mergeable. Use when a PR is open and needs autonomous shepherding to merge-ready. Triggers on 'babysit this PR', 'watch PR 1234 to merge', 'shepherd this to green'."
 model: opus
 user-invocable: true
-allowed-tools: Read, Grep, Glob, Bash(gh *), Bash(git *), Bash(pnpm *), Bash(npm *), Bash(make *), Bash(cargo *), Bash(yarn *), Write, Edit, Task, AskUserQuestion, Skill, TodoWrite
+allowed-tools: Read, Grep, Glob, Bash(gh *), Bash(git *), Bash(rex *), Bash(pnpm *), Bash(npm *), Bash(make *), Bash(cargo *), Bash(yarn *), Write, Edit, Task, AskUserQuestion, Skill, TodoWrite
 argument-hint: [pr-url-or-number] [cycle?]
 ---
 
@@ -106,6 +106,8 @@ High-level:
    - New review comment needing textual reply → append to status artifact under `### Needs your reply`. Do not respond.
    - Merge conflict → AskUserQuestion (resolve via developer / defer / pause)
    - Mergeable (CI green + no unresolved reviews + no conflicts) → **Step 5**.
+
+   **Rex (optional)**: if Rex mode is on ([reference](../qrspi/references/rex.md) §1) and a check is pending, open a pane so the user can watch it live, with `--focus=false`: `rex split -s "$REX_SESSION" -b "$REX_BLOCK" --split=below --ratio 25 --label CI --focus=false --keep-open --json -- gh run watch <run-id>` (get the run id from `gh run list --branch <headRefName> --limit 1 --json databaseId`). Cycles still read state from `gh`, not from the pane. If a CI pane from an earlier cycle is still open (check with `rex block ls -s "$REX_SESSION" --json`), reuse it instead of opening another. Close the pane once the checks settle.
 
 4. **TodoWrite** every outstanding item: failing checks still red, review comments not yet addressed, deferred decisions. Persist equivalent entries in the status artifact so the next cron fire can see them.
 

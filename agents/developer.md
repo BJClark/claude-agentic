@@ -31,6 +31,7 @@ If anything is missing, do the best you can from the plan itself — don't block
 6. **Run automated verification**:
    - If `skills/implement-plan/scripts/verify.sh` exists: `bash skills/implement-plan/scripts/verify.sh <phase-number>`
    - Plus any phase-specific commands listed in the plan's "Automated Verification" section (often `make check test` or similar)
+   - **In Rex** (`$REX_SESSION` set and `rex whoami --json` succeeds): run these commands in a visible pane and read only the exit status plus `rex capture ... --trim | tail -n 60`, per `~/.claude/skills/qrspi/references/rex.md` §2. Otherwise run them directly with Bash.
 7. **If verification fails**: try to fix. If you can't fix within the phase's scope, stop and report the failure rather than papering over it.
 
 ## If You Get Stuck

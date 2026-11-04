@@ -43,6 +43,15 @@ After worktree setup, get review mode using AskUserQuestion:
 
 Tailor recommendation based on the size of the diff.
 
+**In Rex** ([reference](../qrspi/references/rex.md) §1): once the worktree exists, open a `Diff` tab and a shell tab in it so the user can read along, both with `--focus=false`:
+
+```sh
+rex window new -s "$REX_SESSION" Diff -c WORKTREE --keep-open --focus=false --json -- git --no-pager diff main...HEAD
+rex window new -s "$REX_SESSION" Shell -c WORKTREE --focus=false --json
+```
+
+Reviewers in the Agent Team are subagents, not processes, so they get no panes of their own. Skip this block if Rex mode is off.
+
 ### Quick Diff Review
 
 Run `git diff main...HEAD` in the worktree and review the changes, providing feedback on:
