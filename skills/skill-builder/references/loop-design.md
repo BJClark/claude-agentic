@@ -45,6 +45,16 @@ The repo's default is `sonnet` for most workflow skills, reserving `opus` for op
 
 The distinguishing question is not "does this loop," it's "does a human see and can correct every cycle's output before the next one fires." If no, default to `opus`.
 
+`model` applies only when the skill runs as the literal `/name` prompt. If Claude loads the skill on its own, the session model stays. Make the scheduled prompt `/skill-name [args] cycle`, not a sentence asking Claude to run the skill.
+
+## Claude Code gotchas for loop skills
+
+- **`disable-model-invocation: true` breaks session-scoped scheduled tasks.** A `CronCreate` or `/loop` task whose prompt is the skill won't run it. Leave this flag off any skill a session-scoped schedule fires.
+- **Cloud scheduled tasks (`/schedule`) can't see `~/.claude/skills/`.** Each run starts as a fresh cloud session, so a skill installed only locally is "not found". Either commit it to the target repo's `.claude/skills/`, or enable it on claude.ai. Enabling it there means uploading it, which hard-fails on keys outside the six spec fields (see `frontmatter.md`, "Portability"). Desktop scheduled tasks run locally and do load `~/.claude/skills/`.
+- **Pre-approvals last one turn.** `allowed-tools`, `model`, and `effort` clear at the user's next message. Every scheduled fire is a new invocation, so they re-apply. A mid-cycle plain-text question that the user answers drops them.
+- **Restrict the unattended body explicitly.** Set `disallowed-tools: AskUserQuestion` (and anything else on the forbidden list that's a whole tool) for cycles with no human present. `allowed-tools` never restricts.
+- **Guard the Current Context block.** A fire whose injected `git`/`gh` command fails, for example because the branch was deleted or `gh` isn't authenticated, aborts before the cycle can record the failure. Use `|| true`, then have the cycle body detect the empty value and write it to the state artifact.
+
 ## Token / context management
 
 From the blog's guidance, folded into skill design:
