@@ -1,15 +1,16 @@
 ---
 name: write-artifact
-description: "Write, save, or serialize a markdown artifact (plan, research doc, PR description, DDD canvas, PM build plan) to disk with auto-injected frontmatter (date, git commit, branch, repository) and optional named templates. Use when another skill needs to emit a structured markdown file. Triggers on 'save this plan', 'write the research doc', 'persist the DDD alignment', 'emit a PR description'. Invoked via the Skill tool from other skills to keep template boilerplate out of the caller's main context."
+description: "Writes a markdown artifact (research doc, plan, decision record, PR description, DDD canvas, PM build plan) from a named template with auto-injected frontmatter (date, git commit, branch, repository), and checks decision records against the glossary contract (Gate 1) before reporting success. Use when a skill needs to persist a structured markdown file, especially a MADR decision record under research/decisions/. Triggers on 'record this decision', 'write the decision record', 'save the research doc', 'persist the DDD alignment', 'emit a PR description'."
 model: sonnet
 context: fork
-allowed-tools: Read, Write, Bash(git *), Bash(mkdir *), Bash(date *), Bash(basename *)
-argument-hint: [args block — see references/api.md]
+background: false
+allowed-tools: Read, Write, Bash(git *), Bash(mkdir *), Bash(date *), Bash(basename *), Bash(${CLAUDE_SKILL_DIR}/../ubiquitous-language/scripts/ontology-check *), Bash(rm -f research/decisions/*), Bash(rm -f .jeff/decisions/*)
+argument-hint: [args block, see references/api.md]
 ---
 
 # Write Artifact
 
-Serialize a markdown artifact to disk with auto-injected git metadata and optional named templates. Called by other skills via the `Skill` tool so template boilerplate and frontmatter conventions live here, not in every caller.
+Writes one markdown file from a template, with git metadata injected, and returns one line to the calling skill. Two promises hold on every call: the result is a single line starting `Wrote` or `Error:`, and `Error:` means nothing is left on disk. Decision records are checked with Gate 1 before success is reported, because an invalid record silently breaks every skill that reads the decision log.
 
 **Input**: $ARGUMENTS
 
@@ -18,93 +19,89 @@ Serialize a markdown artifact to disk with auto-injected git metadata and option
 - **Branch**: !`git branch --show-current 2>/dev/null || echo unknown`
 - **Commit**: !`git rev-parse HEAD 2>/dev/null || echo unknown`
 - **Repository root**: !`git rev-parse --show-toplevel 2>/dev/null || echo .`
-- **Date**: !`date +%Y-%m-%d`
-
-## Args Format
-
-The `$ARGUMENTS` string MUST match this shape:
-
-```
-path: <relative/path/to/output.md>
-template: <template-name>        # optional; omit for generic mode
-frontmatter:
-  <key>: <value>
-  <key>: <value>
----BODY---
-<markdown body>
-```
-
-- `path:` is relative to the repo root. It MAY contain `{{date}}` which is substituted with `YYYY-MM-DD`.
-- `template:` must match a file in `templates/` (without `.md`). Known names: `generic`, `plan`, `research`, `pr-description`, `pm-build-plan`, `ddd-01-alignment`, `ddd-02-event-catalog`, `ddd-03-sub-domains`, `ddd-04-strategy`, `ddd-05-context-map`, `ddd-06-canvases`.
-- `frontmatter:` is a simple YAML-shaped block (`key: value`, one per line, two-space indent). Values don't need quotes unless they contain `:` or start with a special char.
-- `---BODY---` is a literal delimiter on its own line. Everything after it is the markdown body.
-
-See [references/api.md](references/api.md) for concrete examples and the template contract.
+- **Date**: !`date +%Y-%m-%d 2>/dev/null || echo unknown`
 
 ## Process
 
+The args shape, every template, and worked examples are in [references/api.md](references/api.md). Read it when an argument looks unusual.
+
 ### 1. Parse args
 
-Split `$ARGUMENTS` on the first `\n---BODY---\n`:
-- Header block before the delimiter contains `path:`, optional `template:`, and an optional `frontmatter:` block
-- Body is everything after (preserve whitespace verbatim)
+Split the input on the first line that is exactly `---BODY---`. Before it: `path:` (required), `template:` (optional, default `generic`), and an optional `frontmatter:` block of two-space-indented `key: value` lines. After it: the body, kept verbatim. Missing `path:` → `Error: missing required 'path:' field`. Empty body → `Error: empty body`.
 
-Extract:
-- `path` (required, string)
-- `template` (optional, string — default `generic`)
-- `frontmatter_fields` (dict — empty if the block is absent)
+### 2. Resolve the path
 
-If `path:` is missing, return `Error: missing required 'path:' field` and stop. If body is empty, return `Error: empty body` and stop.
+Replace `{{date}}` in `path` with today's date from Current Context, and treat the path as relative to the repository root. `repository` is the basename of the repository root.
 
-### 2. Gather auto metadata
+For `template: decision` only:
+- The parent folder must be named `decisions` (`research/decisions/` or `.jeff/decisions/`). Otherwise → `Error: decision records must be written under a decisions/ folder`.
+- `id` is the file name without `.md`. If the caller passed an `id` that differs → `Error: id '<given>' must match the file name '<derived>'`. Use the derived value as `id`.
 
-These values are already in the `## Current Context` block above — reuse them:
-- `date` (today, YYYY-MM-DD)
-- `last_updated` (same as `date`)
-- `git_commit` (full SHA, or `unknown`)
-- `branch` (or `unknown`)
-- `repository` (basename of repository root)
+### 3. Load the template
 
-### 3. Resolve path
+Read `${CLAUDE_SKILL_DIR}/templates/<template>.md`. If it doesn't exist → `Error: unknown template '<name>'`. There is no `glossary-scheme` template: glossary scheme files belong to `/ubiquitous-language`, which edits them in place.
 
-- Replace `{{date}}` in `path` with `date`
-- Treat `path` as relative to the repository root
-- Compute parent directory; record it for Step 6
+### 4. Assemble
 
-### 4. Load template
+In this order:
+1. Each `{{key}}` other than `{{body}}`: `date`, `last_updated` (today), `git_commit`, `branch`, `repository` come from Current Context; any other key comes from the caller's frontmatter; a key with no value becomes the literal `TBD`. Never leave a raw `{{...}}`.
+2. Caller frontmatter keys the template has no placeholder for go on their own lines just before the closing `---`, in the order given. Optional decision fields (`affects`, `supersedes`, `source`, `decision-makers`, `consulted`, `informed`, `tags`) arrive this way, so an omitted one is simply absent rather than `TBD`.
+3. Replace `{{body}}` once with the body. Don't scan the body for placeholders.
 
-Read `templates/<template>.md`. If the file does not exist, return `Error: unknown template '<name>'` and stop.
+### 5. Write
 
-### 5. Assemble content
+`mkdir -p` the parent folder, then write the content with the Write tool.
 
-Substitute placeholders in the template in this exact order:
+### 6. Gate 1 (decision records only)
 
-1. For each `{{<key>}}` in the template **except `{{body}}`**:
-   - If `<key>` is one of `date`, `git_commit`, `branch`, `repository`, `last_updated` → use the auto-injected value
-   - Else if `<key>` is present in caller `frontmatter_fields` → use that value
-   - Else → substitute the literal string `TBD`. Never emit a raw `{{...}}` token.
-2. For any caller `frontmatter_fields` keys that did NOT appear as a `{{placeholder}}` in the template, append them as additional YAML lines immediately before the closing `---` of the frontmatter block. This lets callers add ad-hoc metadata without editing templates.
-3. Finally, substitute `{{body}}` exactly once with the caller's body verbatim. Do NOT scan the substituted body for further `{{...}}` tokens — if the body contains literal `{{foo}}`, it must be preserved as-is.
+Run:
 
-### 6. Write file
+```bash
+${CLAUDE_SKILL_DIR}/../ubiquitous-language/scripts/ontology-check <path>
+```
 
-- If the parent directory doesn't exist, run `mkdir -p <parent>`
-- Write the assembled content via the Write tool
-- Record the byte count of the content written
+- Exit 0 → result suffix ` (Gate 1 passed)`.
+- Exit 1 → `rm -f <path>`, then return `Error: Gate 1: <problems>`. A problem line is one that starts with the file path; drop that `<path>: ` prefix and the closing `Gate 1 FAILED` summary line, then join up to 3 with `; ` (for example `Error: Gate 1: status: 'TBD' is not one of: proposed, accepted, rejected, deprecated, superseded`). Removing the file keeps the promise that `Error:` leaves nothing behind; the caller still has its content and can resend.
+- Any other exit (127 when the ubiquitous-language skill isn't installed) → keep the file; result suffix ` (Gate 1 skipped: <first line of output, or 'checker not found'>)`.
 
-### 7. Return result
+### 7. Return
 
-Return exactly one line to the caller:
-- Success: `Wrote <N> bytes to <relative-path>`
-- Failure: `Error: <reason>`
+Exactly one line, nothing else:
+- `Wrote <bytes> bytes to <relative-path>` plus the Gate 1 suffix for decisions
+- `Error: <reason>`
 
-Emit no other prose. Callers only need this single line.
+## Example
+
+Input:
+```
+path: research/decisions/{{date}}-split-account.md
+template: decision
+frontmatter:
+  title: Split account into Customer and User
+  status: accepted
+  affects: [billing/customer, identity/user]
+  source: research/ubiquitous-language.md
+---BODY---
+# Split account into Customer and User
+
+## Context and Problem Statement
+"account" meant both the buyer organization and the login identity.
+
+## Decision Outcome
+Chosen option: split into Customer and User, because the two have different lifecycles.
+```
+
+Result: `Wrote <n> bytes to research/decisions/2026-11-29-split-account.md (Gate 1 passed)`, with `id: 2026-11-29-split-account` in the frontmatter.
+
+## Troubleshooting
+
+- **Gate 1 names `status`** → the caller didn't pass `status`, so it became `TBD`. Resend with one of `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.
+- **Gate 1 names a missing MADR section** → the body needs `## Context and Problem Statement` and `## Decision Outcome` headings.
+- **Gate 1 reports a YAML error** → a frontmatter value contains `: ` or starts with a quote or bracket; the caller must quote it.
 
 ## Guidelines
 
-1. **Silent by default**: brevity applies to your final message only — return the single status line, nothing more. It does not mean skipping a required step: always Read the template, always create the parent directory before writing, always Write via the tool.
-2. **Deterministic**: same input produces the same output. Do not reword the caller's body.
-3. **Fail loudly and fast**: malformed input returns an error, never a partial write.
-4. **Preserve the body verbatim**: template substitution only touches `{{placeholder}}` tokens.
-5. **No interactivity**: this skill is non-interactive by design. Fork context does not have `AskUserQuestion`.
-6. **Template authors**: every template MUST include a `{{body}}` placeholder and a frontmatter block with at least `date`, `git_commit`, and `branch` placeholders. Add template-fixed fields directly; use `{{placeholder}}` only for caller-provided values. See [references/api.md](references/api.md) for the template contract.
+1. **One line back, always.** Callers keep only the return line in their context, and they check its `Error:` prefix.
+2. **Deterministic.** The same input gives the same file. Don't reword, reformat, or reorder the caller's body.
+3. **Fail before writing where possible.** Argument and path errors return before any write. Gate 1 failures remove the file they wrote.
+4. **No interaction.** This runs as a fork with no conversation history and no AskUserQuestion. Don't ask, don't guess missing values beyond `TBD`.

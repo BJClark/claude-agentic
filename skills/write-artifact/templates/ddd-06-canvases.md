@@ -1,5 +1,5 @@
 ---
-ddd_step: 7
+ddd_step: 6
 ddd_step_name: Define (Canvases)
 date: {{date}}
 last_updated: {{last_updated}}
