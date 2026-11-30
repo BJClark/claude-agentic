@@ -1,0 +1,11 @@
+# INVALID: kind is outside the taxonomy
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    definition: The buyer organization.
+    kind: entity
+    status: accepted
+    source: conversation

@@ -1,12 +1,12 @@
 ---
 name: ddd-plan
-description: "DDD Step 8 (Plan): convert completed DDD artifacts into phased implementation plans ready for /implement-plan. Use after discovery and design are finished and you need buildable plans. Triggers on 'plan DDD implementation', 'turn canvases into a plan', 'translate DDD to implementation'."
+description: "DDD Step 7 (Plan): convert completed DDD artifacts into phased implementation plans ready for /implement-plan. Use after discovery and design are finished and you need buildable plans. Triggers on 'plan DDD implementation', 'turn canvases into a plan', 'translate DDD to implementation'."
 model: sonnet
 allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion
 argument-hint: [domain-name]
 ---
 
-# DDD Step 8: Plan (DDD to Implementation)
+# DDD Step 7: Plan (DDD to Implementation)
 
 Ultrathink about the translation from domain model to implementation. Consider how aggregates map to code structures, how events flow through infrastructure, and how to phase work for incremental delivery.
 

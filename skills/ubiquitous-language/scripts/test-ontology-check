@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Fixture tests for ontology-check: valid/ must pass, and every file under invalid/ marked
+# 'INVALID:' must fail on its own. Unmarked files there are valid supporting files.
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+fixtures="$here/../ontology/fixtures"
+check="$here/ontology-check"
+failures=0
+
+if ! out="$("$check" "$fixtures/valid")"; then
+  echo "FAIL valid fixtures did not pass:"; echo "$out"; failures=$((failures + 1))
+fi
+
+while IFS= read -r file; do
+  if out="$("$check" "$file")"; then
+    echo "FAIL expected a Gate 1 error: ${file#"$fixtures"/}"; failures=$((failures + 1))
+  elif ! grep -q "^$file: " <<<"$out"; then
+    echo "FAIL error did not name the file: ${file#"$fixtures"/}"; echo "$out"; failures=$((failures + 1))
+  fi
+done < <(grep -rl "INVALID:" "$fixtures/invalid" | sort)
+
+total=$(grep -rl "INVALID:" "$fixtures/invalid" | wc -l | tr -d ' ')
+if [ "$failures" -eq 0 ]; then
+  echo "ok: valid fixtures pass, $total invalid fixtures each fail with a named file"
+else
+  echo "$failures fixture test(s) failed"; exit 1
+fi

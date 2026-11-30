@@ -1,0 +1,42 @@
+# Lists every single-rule fixture here so each fails only on its own rule.
+schemes:
+  - scheme: billing
+    file: concept-bad-kind.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: concept-bad-status.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: concept-duplicate-id.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: concept-missing-definition.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: concept-not-in-scheme.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: concept-unknown-field.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: history-note-unquoted-colon.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: plain-value-with-colon.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: scheme-missing-authority.yml
+    title: Fixture
+    authority: glossary
+  - scheme: billing
+    file: wrapped-plain-value.yml
+    title: Fixture
+    authority: glossary

@@ -1,0 +1,10 @@
+# INVALID: term has no inScheme: id belongs to another scheme
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: fulfillment/customer
+    prefLabel: Customer
+    definition: The buyer organization.
+    status: accepted
+    source: conversation

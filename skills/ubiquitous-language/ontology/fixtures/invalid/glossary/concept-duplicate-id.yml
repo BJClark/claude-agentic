@@ -1,0 +1,15 @@
+# INVALID: two concepts share an id
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    definition: The buyer organization.
+    status: accepted
+    source: conversation
+  - id: billing/customer
+    prefLabel: Client
+    definition: The buyer organization.
+    status: proposed
+    source: conversation

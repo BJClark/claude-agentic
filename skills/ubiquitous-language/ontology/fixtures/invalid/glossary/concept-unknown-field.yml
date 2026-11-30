@@ -1,0 +1,11 @@
+# INVALID: misspelled field (prefLable)
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLable: Customer
+    prefLabel: Customer
+    definition: The buyer organization.
+    status: accepted
+    source: conversation

@@ -1,0 +1,11 @@
+# INVALID: plain value wrapped onto a second line (use '>')
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    definition: The buyer organization that submits
+      Purchase Requests.
+    status: accepted
+    source: conversation

@@ -1,0 +1,6 @@
+# INVALID: index lists a scheme file that does not exist
+schemes:
+  - scheme: billing
+    file: billing.yml
+    title: Billing
+    authority: glossary

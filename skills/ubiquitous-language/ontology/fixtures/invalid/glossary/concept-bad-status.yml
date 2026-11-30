@@ -1,0 +1,10 @@
+# INVALID: status is outside the taxonomy
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    definition: The buyer organization.
+    status: approved
+    source: conversation

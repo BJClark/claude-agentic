@@ -1,0 +1,97 @@
+@prefix sci:  <urn:x-claude-agentic:ontology#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+# The methodology ontology: classes and relations shipped with the skills.
+# Project terms and decisions (the knowledge graph) live in each project's
+# research/glossary/ and research/decisions/, not here.
+
+<urn:x-claude-agentic:ontology> a owl:Ontology ;
+    rdfs:label "claude-agentic methodology ontology" ;
+    rdfs:comment "DDD, story mapping (Patton), opportunity solution trees (Torres), hypothesis validation (Klein), and decision records, layered on SKOS." .
+
+# ------------------------------------------------------------------ Glossary
+
+sci:Concept rdfs:subClassOf skos:Concept ;
+    rdfs:label "Glossary concept" ;
+    rdfs:comment "A term in a project scheme. Its sci:kind says which methodology class it instantiates." .
+
+sci:Scheme rdfs:subClassOf skos:ConceptScheme ;
+    rdfs:label "Glossary scheme" ;
+    rdfs:comment "One bounded context or vocabulary." .
+
+sci:status a owl:ObjectProperty ; rdfs:domain skos:Concept ; rdfs:label "status" .
+sci:kind a owl:ObjectProperty ; rdfs:domain skos:Concept ; rdfs:label "kind" .
+sci:authority a owl:ObjectProperty ; rdfs:domain skos:ConceptScheme ; rdfs:label "authority" .
+
+sci:proposed a sci:Status ; rdfs:label "proposed" .
+sci:accepted a sci:Status ; rdfs:label "accepted" .
+sci:deprecated a sci:Status ; rdfs:label "deprecated" .
+sci:rejected a sci:Status ; rdfs:label "rejected" .
+sci:superseded a sci:Status ; rdfs:label "superseded" .
+
+sci:ddd a sci:Authority ; rdfs:label "ddd" ; rdfs:comment "Terms come from DDD canvases; they outrank every other source." .
+sci:glossary a sci:Authority ; rdfs:label "glossary" ; rdfs:comment "Maintained by /ubiquitous-language from conversation and research." .
+sci:discovery a sci:Authority ; rdfs:label "discovery" ; rdfs:comment "Product-discovery vocabulary from jeff." .
+sci:reference a sci:Authority ; rdfs:label "reference" ; rdfs:comment "A vocabulary shipped with a skill, such as the architecture vocabulary." .
+
+# ------------------------------------------------------------------ DDD
+
+sci:BoundedContext rdfs:subClassOf sci:Scheme ; rdfs:label "Bounded Context" .
+sci:term      rdfs:label "Term" .
+sci:actor     rdfs:label "Actor" .
+sci:event     rdfs:label "Domain Event" .
+sci:command   rdfs:label "Command" .
+sci:aggregate rdfs:label "Aggregate" .
+sci:policy    rdfs:label "Policy" .
+sci:read-model rdfs:label "Read Model" .
+
+sci:issues     a owl:ObjectProperty ; rdfs:label "issues" ; rdfs:comment "actor issues command" .
+sci:handles    a owl:ObjectProperty ; rdfs:label "handles" ; rdfs:comment "aggregate handles command" .
+sci:emits      a owl:ObjectProperty ; rdfs:label "emits" ; rdfs:comment "aggregate emits event" .
+sci:triggers   a owl:ObjectProperty ; rdfs:label "triggers" ; rdfs:comment "event triggers policy" .
+
+# ------------------------------------------------------------------ Story mapping (Patton)
+
+sci:persona  rdfs:label "Persona" .
+sci:activity rdfs:label "Activity" .
+sci:performs a owl:ObjectProperty ; rdfs:label "performs" ; rdfs:comment "persona performs activity" .
+
+# ------------------------------------------------------------------ Opportunity solution tree (Torres)
+
+sci:outcome     rdfs:label "Outcome" .
+sci:opportunity rdfs:label "Opportunity" .
+sci:solution    rdfs:label "Solution" .
+sci:servesOutcome a owl:ObjectProperty ; rdfs:label "serves outcome" ; rdfs:comment "opportunity serves outcome" .
+sci:addresses     a owl:ObjectProperty ; rdfs:label "addresses" ; rdfs:comment "solution addresses opportunity" .
+
+# ------------------------------------------------------------------ Hypothesis validation (Klein)
+
+sci:hypothesis rdfs:label "Hypothesis" .
+sci:metric     rdfs:label "Metric" .
+sci:tests      a owl:ObjectProperty ; rdfs:label "tests" ; rdfs:comment "hypothesis tests opportunity" .
+sci:measuredBy a owl:ObjectProperty ; rdfs:label "measured by" ; rdfs:comment "hypothesis measured by metric" .
+
+# ------------------------------------------------------------------ Decisions (MADR 4.0)
+
+sci:Decision a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Decision record" ;
+    rdfs:comment "A MADR 4.0 record, extended with id, supersedes, affects, and source." .
+
+sci:affects a owl:ObjectProperty ;
+    rdfs:domain sci:Decision ; rdfs:range skos:Concept ;
+    rdfs:label "affects" ; rdfs:comment "The concepts whose meaning or name this decision settles." .
+
+sci:decidedBy a owl:ObjectProperty ;
+    owl:inverseOf sci:affects ;
+    rdfs:label "decided by" .
+
+dct:replaces rdfs:comment "Used for decision supersession; treated as transitive by the Gate 2 rules." .
+
+sci:decisionMaker a owl:DatatypeProperty ; rdfs:domain sci:Decision ; rdfs:label "decision maker" .
+sci:consulted     a owl:DatatypeProperty ; rdfs:domain sci:Decision ; rdfs:label "consulted" .
+sci:informed      a owl:DatatypeProperty ; rdfs:domain sci:Decision ; rdfs:label "informed" .

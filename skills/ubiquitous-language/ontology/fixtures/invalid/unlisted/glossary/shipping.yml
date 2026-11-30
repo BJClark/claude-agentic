@@ -1,0 +1,5 @@
+# INVALID: scheme file is not listed in index.yml, so no skill would load it
+scheme: shipping
+title: Shipping
+authority: glossary
+concepts: []

@@ -1,0 +1,11 @@
+title: Sample domain glossary
+schemes:
+  - scheme: billing
+    file: billing.yml
+    title: Billing
+    authority: ddd
+    description: Terms from the Billing bounded context canvas.
+  - scheme: fulfillment
+    file: fulfillment.yml
+    title: Fulfillment
+    authority: glossary

@@ -1,0 +1,49 @@
+# Billing bounded context. Canvas terms are authoritative (authority: ddd).
+scheme: billing
+title: Billing
+authority: ddd
+source: research/ddd/06-canvases.md#billing
+created: 2026-11-29
+concepts:
+  - id: billing/purchase-request
+    prefLabel: Purchase Request
+    altLabel: [PR]
+    hiddenLabel: [order, "purchase order"]   # avoid in billing
+    definition: A buyer organization's request to purchase items, prior to approval.
+    scopeNote: >
+      Distinct from a fulfillment Order, which exists only after
+      the request is approved.
+    kind: aggregate
+    broader: billing/request
+    closeMatch: [fulfillment/order]
+    status: accepted
+    source: research/ddd/06-canvases.md#billing
+    decisions: [2026-11-29-adopt-purchase-request]
+    created: 2026-11-29
+    historyNote:
+      - "2026-11-29: adopted from the Billing canvas; 'order' listed as hidden (decision 2026-11-29-adopt-purchase-request)"
+
+  - id: billing/request
+    prefLabel: Request
+    definition: Anything a Customer asks the business to do that needs approval.
+    narrower: [billing/purchase-request]
+    status: accepted
+    source: research/ddd/06-canvases.md#billing
+
+  - id: billing/customer
+    prefLabel: Customer
+    hiddenLabel: [account, client]
+    definition: The buyer organization that submits Purchase Requests.
+    kind: actor
+    related: [billing/purchase-request]
+    status: accepted
+    source: research/ddd/06-canvases.md#billing
+    example: "The Customer submitted three Purchase Requests this week."
+
+  - id: billing/invoice-draft
+    prefLabel: Invoice Draft
+    definition: An unsent invoice.
+    status: deprecated
+    isReplacedBy: billing/request
+    source: conversation
+    editorialNote: Merged into Request after review.

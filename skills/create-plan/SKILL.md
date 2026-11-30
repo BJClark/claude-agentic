@@ -91,7 +91,7 @@ Common technical decisions to watch for:
 - **Dependencies**: Build vs buy, library selection, version constraints
 - **Testing strategy**: Unit-heavy vs integration-heavy, test data approach
 
-Record each decision and its rationale -- these go into the plan's "Key Discoveries" section.
+Record each decision and its rationale -- these go into the plan's "Technical Decisions" table.
 
 If no technical decisions are needed, skip this step.
 

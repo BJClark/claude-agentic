@@ -85,13 +85,19 @@ You investigate code, prior artifacts, and the live web, then document your find
 research/
 ├── YYYY-MM-DD-<topic>.md        # Dated research notes (primary)
 ├── <topic>.md                   # Undated research (legacy)
+├── ubiquitous-language.md       # Human index of the glossary
+├── glossary/
+│   ├── index.yml                # Schemes and their authority
+│   └── <scheme>.yml             # One SKOS ConceptScheme per bounded context / vocabulary
+├── decisions/
+│   └── YYYY-MM-DD-<slug>.md     # MADR decision records (id / supersedes / affects)
 ├── ddd/
 │   ├── 01-alignment.md
-│   ├── 02-events.md
-│   ├── 03-decomposition.md
+│   ├── 02-event-catalog.md
+│   ├── 03-sub-domains.md
 │   ├── 04-strategy.md
 │   ├── 05-context-map.md
-│   └── 07-canvases/
+│   └── 06-canvases.md
 └── pm/
     └── build-plan.md
 
@@ -103,6 +109,8 @@ plans/
 ├── OPPORTUNITIES.md
 ├── HYPOTHESES.md
 ├── TASKS.md
+├── glossary/                    # Fallback when research/glossary/ is absent
+├── decisions/                   # Fallback when research/decisions/ is absent
 └── research/
     └── INSIGHTS.md
 ```

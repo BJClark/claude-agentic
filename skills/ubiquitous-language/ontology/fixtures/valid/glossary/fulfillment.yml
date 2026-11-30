@@ -1,0 +1,13 @@
+scheme: fulfillment
+title: Fulfillment
+authority: glossary
+concepts:
+  - id: fulfillment/order
+    prefLabel: Order
+    definition: |
+      An approved Purchase Request that the warehouse
+      is now responsible for shipping.
+    closeMatch: [billing/purchase-request]
+    status: proposed
+    source: research/2026-11-29-fulfillment-research.md
+    kind: term

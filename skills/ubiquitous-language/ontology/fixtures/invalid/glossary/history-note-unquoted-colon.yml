@@ -1,0 +1,12 @@
+# INVALID: unquoted historyNote with a colon parses as a mapping
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    definition: The buyer organization.
+    status: accepted
+    source: conversation
+    historyNote:
+      - 2026-11-29: split account into Customer and User

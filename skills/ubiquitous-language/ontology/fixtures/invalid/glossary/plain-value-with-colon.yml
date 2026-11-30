@@ -1,0 +1,10 @@
+# INVALID: unquoted value containing a colon
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    definition: Buyer org: the one that pays.
+    status: accepted
+    source: conversation

@@ -52,7 +52,7 @@ Every `AskUserQuestion` in this skill must:
 ### Step 1: Load existing state
 
 1. If `research/ubiquitous-language.md` exists, read it completely.
-2. If `research/ddd/` exists, read any bounded-context-canvas / aggregate-canvas files (look for files matching `*bounded-context*`, `*aggregate*`, `*glossary*`). These carry **authoritative terms** — record them in memory as the "DDD-authoritative set."
+2. If `research/ddd/` exists, read the terms the DDD workflow wrote: the **Ubiquitous Language** section of each Bounded Context Canvas in `research/ddd/06-canvases.md`, and each context's **Core vocabulary** in `research/ddd/03-sub-domains.md`. These carry **authoritative terms** — record them in memory as the "DDD-authoritative set."
 3. If `.jeff/` exists, read `STORY_MAP.md`, `OPPORTUNITIES.md`, and `HYPOTHESES.md` if present. Names appearing repeatedly there are strong candidates for the glossary.
 4. If none of the above exist, proceed silently — don't flag the absence or propose creating them.
 

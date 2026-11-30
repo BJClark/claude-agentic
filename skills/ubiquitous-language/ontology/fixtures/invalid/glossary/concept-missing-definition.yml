@@ -1,0 +1,9 @@
+# INVALID: concept has no definition
+scheme: billing
+title: Billing
+authority: glossary
+concepts:
+  - id: billing/customer
+    prefLabel: Customer
+    status: accepted
+    source: conversation

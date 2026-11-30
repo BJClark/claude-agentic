@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Validate glossary schemes and decision records. See ../references/ontology-contract.md.
+set -euo pipefail
+exec python3 -I "$(cd "$(dirname "$0")" && pwd)/ontology_check.py" "$@"

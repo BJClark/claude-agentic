@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:x-claude-agentic:ontology:taxonomy",
+  "title": "Glossary and decision taxonomy (Gate 1)",
+  "description": "Well-formedness rules for glossary scheme files, the glossary index, and decision record frontmatter. See references/ontology-contract.md for field meanings.",
+  "oneOf": [
+    { "$ref": "#/$defs/scheme" },
+    { "$ref": "#/$defs/index" },
+    { "$ref": "#/$defs/decision" }
+  ],
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "conceptId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$" },
+    "decisionId": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "isoDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "text": { "type": "string", "minLength": 1 },
+    "conceptIds": { "type": "array", "items": { "$ref": "#/$defs/conceptId" }, "uniqueItems": true },
+    "decisionIds": { "type": "array", "items": { "$ref": "#/$defs/decisionId" }, "uniqueItems": true },
+    "labels": { "type": "array", "items": { "$ref": "#/$defs/text" }, "uniqueItems": true },
+    "names": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+
+    "authority": {
+      "description": "Where a scheme's terms come from. Order of precedence: ddd > glossary = discovery > conversation. reference is a shipped vocabulary.",
+      "enum": ["ddd", "glossary", "discovery", "reference"]
+    },
+    "conceptStatus": { "enum": ["proposed", "accepted", "deprecated"] },
+    "conceptKind": {
+      "enum": [
+        "term", "actor", "event", "command", "aggregate", "policy", "read-model",
+        "activity", "persona", "outcome", "opportunity", "solution", "hypothesis", "metric"
+      ]
+    },
+    "decisionStatus": { "enum": ["proposed", "accepted", "rejected", "deprecated", "superseded"] },
+
+    "concept": {
+      "type": "object",
+      "required": ["id", "prefLabel", "definition", "status", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/conceptId" },
+        "prefLabel": { "$ref": "#/$defs/text" },
+        "altLabel": { "$ref": "#/$defs/labels" },
+        "hiddenLabel": { "$ref": "#/$defs/labels" },
+        "definition": { "$ref": "#/$defs/text" },
+        "scopeNote": { "$ref": "#/$defs/text" },
+        "example": { "$ref": "#/$defs/text" },
+        "editorialNote": { "$ref": "#/$defs/text" },
+        "historyNote": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "kind": { "$ref": "#/$defs/conceptKind" },
+        "status": { "$ref": "#/$defs/conceptStatus" },
+        "source": { "$ref": "#/$defs/text" },
+        "created": { "$ref": "#/$defs/isoDate" },
+        "broader": { "$ref": "#/$defs/conceptId" },
+        "narrower": { "$ref": "#/$defs/conceptIds" },
+        "related": { "$ref": "#/$defs/conceptIds" },
+        "closeMatch": { "$ref": "#/$defs/conceptIds" },
+        "exactMatch": { "$ref": "#/$defs/conceptIds" },
+        "isReplacedBy": { "$ref": "#/$defs/conceptId" },
+        "decisions": { "$ref": "#/$defs/decisionIds" }
+      }
+    },
+
+    "scheme": {
+      "type": "object",
+      "required": ["scheme", "title", "authority", "concepts"],
+      "additionalProperties": false,
+      "properties": {
+        "scheme": { "$ref": "#/$defs/slug" },
+        "title": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "authority": { "$ref": "#/$defs/authority" },
+        "source": { "$ref": "#/$defs/text" },
+        "created": { "$ref": "#/$defs/isoDate" },
+        "concepts": { "type": "array", "items": { "$ref": "#/$defs/concept" } }
+      }
+    },
+
+    "index": {
+      "type": "object",
+      "required": ["schemes"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/text" },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["scheme", "file", "title", "authority"],
+            "additionalProperties": false,
+            "properties": {
+              "scheme": { "$ref": "#/$defs/slug" },
+              "file": { "$ref": "#/$defs/text" },
+              "title": { "$ref": "#/$defs/text" },
+              "authority": { "$ref": "#/$defs/authority" },
+              "description": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+
+    "decision": {
+      "description": "Frontmatter of a MADR 4.0 decision record, extended with id, supersedes, affects, and source. write-artifact's auto-injected fields are allowed.",
+      "type": "object",
+      "required": ["id", "kind", "title", "status", "date"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/decisionId" },
+        "kind": { "const": "decision" },
+        "title": { "$ref": "#/$defs/text" },
+        "status": { "$ref": "#/$defs/decisionStatus" },
+        "date": { "$ref": "#/$defs/isoDate" },
+        "decision-makers": { "$ref": "#/$defs/names" },
+        "consulted": { "$ref": "#/$defs/names" },
+        "informed": { "$ref": "#/$defs/names" },
+        "supersedes": { "$ref": "#/$defs/decisionIds" },
+        "affects": { "$ref": "#/$defs/conceptIds" },
+        "source": { "$ref": "#/$defs/text" },
+        "tags": { "$ref": "#/$defs/labels" },
+        "last_updated": { "$ref": "#/$defs/isoDate" },
+        "git_commit": { "type": "string" },
+        "branch": { "type": "string" },
+        "repository": { "type": "string" }
+      }
+    }
+  }
+}

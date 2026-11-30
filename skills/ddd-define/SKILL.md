@@ -1,12 +1,12 @@
 ---
 name: ddd-define
-description: "DDD Step 7 (Define): produce formal Bounded Context Canvases and Aggregate Design Canvases. Use after contexts and relationships are finalized and you need the formal canvas artifacts. Triggers on 'write the BC canvas', 'define aggregates', 'create DDD canvases'."
+description: "DDD Step 6 (Define): produce formal Bounded Context Canvases and Aggregate Design Canvases. Use after contexts and relationships are finalized and you need the formal canvas artifacts. Triggers on 'write the BC canvas', 'define aggregates', 'create DDD canvases'."
 model: sonnet
 allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, Task
 argument-hint: [domain-name]
 ---
 
-# DDD Step 7: Define (Canvases)
+# DDD Step 6: Define (Canvases)
 
 Ultrathink about aggregate design, invariant enforcement, and state lifecycle transitions. Consider consistency boundaries, concurrency implications, and the correctness criteria that matter most.
 
