@@ -1,6 +1,6 @@
 ---
 name: skill-builder
-description: "Builds or improves Claude Code skills through a Research → Plan → Implement → Evaluate workflow with interactive review gates: trigger-ready descriptions, correct frontmatter, progressive disclosure, baseline-backed evals, and loop-aware design for skills that run repeatedly via /goal, /loop, or CronCreate. Use when creating a new skill or slash command, refactoring or auditing an existing one, fixing a skill that under- or over-triggers, or making a skill run on a loop, even if the user doesn't say 'skill'. Triggers on 'build a skill', 'create /foo skill', 'new skill for X', 'improve my X skill', 'why isn't my skill triggering', 'make this skill run on a loop'."
+description: "Builds or improves Claude Code skills through a Research → Plan → Implement → Evaluate workflow with interactive review gates: trigger-ready descriptions, correct frontmatter, progressive disclosure, baseline-backed evals, multi-agent orchestration (subagent fan-out, agent teams, workflows, per-worker model routing), and loop-aware design for skills that run repeatedly via /goal, /loop, or CronCreate. Use when creating a new skill or slash command, refactoring or auditing an existing one, fixing a skill that under- or over-triggers, making a skill use parallel agents, or making it run on a loop, even if the user doesn't say 'skill'. Triggers on 'build a skill', 'create /foo skill', 'new skill for X', 'improve my X skill', 'why isn't my skill triggering', 'make this skill use a swarm', 'make this skill run on a loop'."
 model: opus
 effort: high
 allowed-tools: Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion, Bash(git *), Bash(ls *), Bash(wc *)
@@ -17,7 +17,7 @@ A skill is instructions Claude follows on every future invocation, so its qualit
 3. `${CLAUDE_SKILL_DIR}/references/The-Complete-Guide-to-Building-Skill-for-Claude-3.pdf`. Still good on use-case categories, workflow patterns, and problem-first vs tool-first framing. Out of date on length limits, tool permissions, and testing.
 4. Sibling skills in this repo. Many predate current docs and still carry unguarded `!` injection, "Ultrathink" headers, and `Task`/`TodoWrite` in `allowed-tools`. Borrow their structure, not those habits.
 
-If the skill will run repeatedly (`/goal`, `/loop`, `/schedule`, `CronCreate`), also read `${CLAUDE_SKILL_DIR}/references/loop-design.md` before designing the workflow.
+If the skill will run repeatedly (`/goal`, `/loop`, `/schedule`, `CronCreate`), also read `${CLAUDE_SKILL_DIR}/references/loop-design.md` before designing the workflow. If any of its steps delegate to subagents, fan out in parallel, or use an agent team or workflow, read `${CLAUDE_SKILL_DIR}/references/multi-agent.md`.
 
 **Input**: $ARGUMENTS
 
@@ -56,16 +56,20 @@ Goal: know what the skill must do, what Claude already gets wrong without it, an
 
 Determine the **framing**: is it *problem-first* (the user names an outcome and the skill picks the tools) or *tool-first* (a tool or MCP server is connected and the skill teaches how to use it well)?
 
-Then ask in **one** AskUserQuestion call with three questions:
+Then ask in **one** AskUserQuestion call with four questions:
 - **Category**: Document & Asset Creation (consistent output from templates and checklists) / Workflow Automation (multi-step with gates) / MCP Enhancement (workflow guidance over MCP tools) / Research & Analysis (investigate and document)
 - **Scope**: Simple (one workflow, ~50 lines) / Medium (branching, templates, ~100–150 lines) / Complex (subagents, multi-phase, ~200–300 lines, references for the rest)
 - **Cadence**: One-shot (the default) / Turn-based iterative (refines within a session until done or capped) / Goal-driven via `/goal` (stops on a verifiable condition) / Recurring-unattended via `/loop`, `/schedule`, or `CronCreate` (fires with no human between fires, e.g. `babysit-pr`)
+
+- **Orchestration**: Single agent (the default) / Side-quest subagents (offload read-heavy steps) / Parallel fan-out (independent slices at once: research, audits, multi-lens review) / Agent team or workflow (workers must debate each other, or the run spans dozens of agents)
+
+Recommend an Orchestration option instead of leaving it open. Lean toward fan-out when the skill's core work is breadth-first research, independent per-item review, or competing hypotheses. Lean toward single agent when the steps are sequential, edit the same files, or iterate on shared context. Read `multi-agent.md` for anything but Single agent.
 
 Default to One-shot unless the work spans time or needs repeated unattended observation. Adding loop machinery nobody asked for is scope creep. For any other cadence, read `loop-design.md` now. Its requirements feed 1c, 2a, and 3d.
 
 ### 1b. Research conventions
 
-Spawn a **researcher** agent (code-investigation mode): "Find skills in `skills/` similar to [name] and [category]. Report their structure: phases, gates, templates, references, output paths, and which existing skills a new [name] would overlap or hand off to. Note frontmatter patterns, but flag any that use unguarded `!` injection, Ultrathink headers, or Task/TodoWrite as stale." Overlaps become near-miss trigger queries in 1c.
+Spawn a **researcher** agent (code-investigation mode) with model `haiku`, since this is a read-heavy sweep whose file dumps shouldn't land in the main context: "Find skills in `skills/` similar to [name] and [category]. Report their structure: phases, gates, templates, references, output paths, and which existing skills a new [name] would overlap or hand off to. Note frontmatter patterns, but flag any that use unguarded `!` injection, Ultrathink headers, or Task/TodoWrite as stale." Overlaps become near-miss trigger queries in 1c.
 
 ### 1c. Requirements and baseline
 
@@ -79,7 +83,13 @@ Work through these with the user:
 6. **Output**: the artifact and its path.
 7. **Decision points**: where the user must choose.
 8. **Evals**: at least three output scenarios built from the baseline gaps, plus trigger queries (should-trigger and near-miss) unless the skill is user-invoked only. See `evals.md`.
-9. **Loop behavior** (only if Cadence isn't One-shot): stop condition, state artifact path, fresh-vs-re-entry detection, auto-run whitelist and forbidden operations, interval. See `loop-design.md`.
+9. **Orchestration map** (only if Orchestration isn't Single agent; see `multi-agent.md`):
+   - which steps delegate, and why each is parallel, independent, or noisy to read
+   - per worker: agent type, model, brief contents, and return shape
+   - the fan-out cap
+   - how results merge and get verified
+   - for agent teams, the fallback when the experimental flag is off
+10. **Loop behavior** (only if Cadence isn't One-shot): stop condition, state artifact path, fresh-vs-re-entry detection, auto-run whitelist and forbidden operations, interval. See `loop-design.md`.
 
 Confirm with AskUserQuestion. Options: **Proceed to planning** / **Adjust requirements** / **Start over**.
 
@@ -95,8 +105,13 @@ Create `research/YYYY-MM-DD-skill-builder-[name].md` (in another project, use it
 2. [Secondary]
 3. [Edge case or anti-pattern to avoid]
 
-## Category / Framing / Cadence
-[category] · [problem-first | tool-first] · [one-shot | turn-based | goal-driven | recurring]
+## Category / Framing / Cadence / Orchestration
+[category] · [problem-first | tool-first] · [one-shot | turn-based | goal-driven | recurring] · [single | side-quests | fan-out | team/workflow]
+
+## Orchestration Map (omit if single agent)
+| Step | Primitive | Agent type | Model | Returns | Cap |
+|---|---|---|---|---|---|
+- **Merge & verify**: · **Team fallback**:
 
 ## Baseline (without the skill)
 - [Observed gap 1, and how it was observed]
@@ -129,8 +144,8 @@ Goal: design the full skill before writing it.
 Draft it with `frontmatter.md` open. The rules that matter most:
 
 - **description**: third person ("Creates…", not "Create…"). What it does, then when to use it, then trigger phrases. Key use case first. At most 1,024 characters, no angle brackets. Lean slightly pushy, since skills under-trigger more than they over-trigger. Keep trigger phrases here rather than in `when_to_use`.
-- **model**: `sonnet` for most workflow and orchestration skills. `opus` for open-ended judgment (architecture, interface design, multi-agent coordination), and for loops that write with no per-cycle human review (see `loop-design.md`). It applies only when the user types `/name`.
-- **effort**: leave it unset unless the skill needs deep reasoning throughout, then use `high`. Don't add "ultrathink" headers by default. Opus over-thinks over-explained work.
+- **model**: `sonnet` for most workflow and orchestration skills. `opus` for open-ended judgment (architecture, interface design, multi-agent coordination), and for loops that write with no per-cycle human review (see `loop-design.md`). It applies only when the user types `/name`. Delegated workers get their own tier, usually `haiku` for search, triage, and mechanical fan-out (see `multi-agent.md`, "Model routing").
+- **effort**: leave it unset unless the skill needs deep reasoning throughout, then use `high`. Try raising effort before bumping the model tier, because effort is often the better and cheaper lever. Don't add "ultrathink" headers by default.
 - **allowed-tools**: this pre-approves tools for the invoking turn and restricts nothing. List the commands the skill runs often, narrowed (`Bash(gh pr view *)`, not `Bash`). Include every program the Current Context block runs, or the skill aborts on load. Use `Agent`, not `Task`, and leave out `TodoWrite`.
 - **disallowed-tools**: use it when something must not happen, e.g. `AskUserQuestion` in an unattended loop.
 - **disable-model-invocation: true**: for skills with side effects the user should time (deploy, commit, send). It also stops session-scoped scheduled tasks from firing the skill.
@@ -154,6 +169,7 @@ Writing rules:
 - No dated instructions ("as of March…", "the new API"). They go stale silently.
 - Reference bundled files through the skill-dir substitution token so paths resolve from any directory. The exact token is in `frontmatter.md`, "String substitutions". Don't paste a resolved absolute path.
 - Name MCP tools in full, as `mcp__[server]__[tool]`.
+- Delegation steps carry everything a worker with no history needs: the goal, the scope, the facts already established, the return shape, the agent type, and the model. Tell the skill to send independent `Agent` calls in one message so they run in parallel. Keep `AskUserQuestion` decisions in the main conversation, because subagents can't ask the user.
 
 ### 2c. Templates and 2d. References (if needed)
 
@@ -194,6 +210,12 @@ Check only what's easy to get wrong. Don't narrate a full re-review.
 - [ ] Reference links are one level deep and resolve. References over 100 lines have a table of contents
 - [ ] No dated instructions, and no literal substitution tokens used as prose in the body
 
+If Orchestration isn't Single agent, also check (see `multi-agent.md`):
+- [ ] Every delegated step is parallel, independent, or noisy to read. Nothing sequential or same-file is split
+- [ ] Each delegation brief is self-contained and names the agent type, the model, and the return shape
+- [ ] Parallel calls are sent in one message, with a stated fan-out cap and a merge-and-verify step
+- [ ] Workers run on the cheapest tier that fits. Agent teams have a fallback, and workflows have the user's opt-in
+
 If Cadence isn't One-shot, also check (see `loop-design.md`):
 - [ ] The stop condition can be checked mechanically, and the user has a way to stop the loop
 - [ ] The state artifact path is defined, and Initial Response detects re-entry
@@ -226,3 +248,4 @@ Final gate with AskUserQuestion: **Ship it** / **Tweak** (name what to change) /
 8. **Convention over configuration, with current docs above conventions.** Copy sibling skills' structure, but not patterns that the docs have since replaced.
 9. **Start on one hard case.** Get one challenging use case working end to end, then broaden.
 10. **Loop machinery only when earned.** Default to one-shot. Apply `loop-design.md` only for loop cadences.
+11. **Swarm where it pays.** Encourage parallel agents for breadth-first research, independent per-item work, multi-lens review, and competing hypotheses. Use a subagent when only the result matters, and a team when workers must argue. Keep sequential, iterative, and same-file work in one agent. Route each worker to the cheapest model that fits, and try effort before a bigger tier.

@@ -59,6 +59,8 @@ Write about 20 realistic queries and save them as `[{"query": "...", "should_tri
 
 **Fallback (no skill-creator):** for each scenario, spawn two `Agent` subagents, one told to follow the new SKILL.md and one given only the prompt. Grade each assertion as pass or fail with evidence, and report the pass-rate difference. For triggering, ask the user to try the top 3 should-trigger and top 3 near-miss queries in a fresh session.
 
+**Multi-agent skills:** run a single-agent variant as an extra baseline and compare pass rate and tokens. A fan-out that costs 3× the tokens without beating the single agent on assertions is over-built, so collapse it. Also check that fan-out workers on `haiku` pass the assertions, and move a worker up a tier only where they fail.
+
 **Models:** the platform checklist asks for tests on Haiku, Sonnet, and Opus. At minimum, test on the model in the skill's `model` field and on the cheapest model likely to run it. What works on Opus can under-specify for Haiku.
 
 ## How much to run

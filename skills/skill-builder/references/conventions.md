@@ -92,6 +92,8 @@ These are spawned with the `Agent` tool. See `references/ROLES.md` at the repo r
 - `qa-engineer`: executes and tests completed work
 - `architect`: a design-it-twice worker that produces one alternative interface under a stated constraint
 
+Each definition pins its own model. When a step's tier matters, pass the Agent call's `model` alias to override it, e.g. `researcher` on `haiku` for a read-only sweep. For when to fan out and which tier each worker gets, see `multi-agent.md`.
+
 ## Anti-patterns
 
 - A description written in the imperative or first person, or one that never says when to trigger
