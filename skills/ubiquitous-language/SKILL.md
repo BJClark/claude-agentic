@@ -1,165 +1,189 @@
 ---
 name: ubiquitous-language
-description: "Extract and maintain a living DDD-style domain glossary from the current conversation — opinionated canonical terms, flagged synonyms/ambiguities, example dialogue. Writes to research/ubiquitous-language.md, additive on re-run, defers to any DDD bounded-context canvases in research/ddd/ or .jeff/ rather than redefining authoritative terms. Use when names are drifting in a discussion, before /tech-spec or /create-plan to lock vocabulary, after /research-codebase to harden terminology, or any time the user mentions 'ubiquitous language', 'glossary', 'domain terms', or 'canonical names'. Triggers on 'build a glossary', 'ubiquitous language for X', 'we keep using different words for the same thing', 'harden the vocabulary'."
+description: "Builds and maintains the project glossary as SKOS-style YAML schemes in research/glossary/ (one per bounded context), resolving drift, ambiguity, and synonymy with the user one conflict at a time and recording each resolution as a MADR decision in research/decisions/. Adopts DDD canvas terms as authoritative, keeps research/ubiquitous-language.md as the readable index, and validates everything with the bundled Gate 1 checker. Use when names are drifting in a discussion, before /tech-spec or /create-plan to lock vocabulary, after /research-codebase or /grill-me to harden terms, or to migrate an old markdown glossary. Triggers on 'ubiquitous language', 'build a glossary', 'update the glossary for X', 'we keep using different words for the same thing', 'canonical names', 'harden the vocabulary'."
 model: opus
-user-invocable: true
-allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, TodoWrite
-argument-hint: [optional-scope-name]
+argument-hint: [scheme-name]
+allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, Skill, Bash(git branch *), Bash(ls *), Bash(${CLAUDE_SKILL_DIR}/scripts/ontology-check *)
 ---
 
 # Ubiquitous Language
 
-Ultrathink about where terms are drifting. The job is not to document every noun in the conversation — it is to find the places where *the same word means two things* or *two words mean the same thing* and pin down a canonical choice. Everything else is decoration.
+The job is to find where *one word means two things* or *two words mean one thing*, settle each case with the user, and record the result where every other skill can read it. Documenting every noun is not the job.
 
-This skill is the **lightweight continuous glossary keeper**. It captures vocabulary drift as it happens. It does **not** replace the DDD skills — when `research/ddd/` or `.jeff/` contain authoritative bounded-context glossaries, the authoritative term wins and this glossary cross-references it rather than redefining it.
+Rules that hold for the whole run:
+- **The YAML schemes in `research/glossary/` are the source of truth.** `research/ubiquitous-language.md` is a readable index generated from them; never keep terms only in the markdown.
+- **DDD canvas terms win.** They are copied into their scheme as written and never redefined from chat. A chat usage that conflicts with one is Drift.
+- **Never decide a conflict yourself.** Every Drift, Ambiguity, and Synonymy gets a Brief-then-Ask question.
+- **Every resolution becomes a decision record**, linked to the concepts it settles.
+- **Never delete a concept or a decision.** Deprecate concepts; supersede decisions.
+- **Not done until Gate 1 passes.**
 
-**Input**: $ARGUMENTS — optional scope name (e.g. `billing`, `auth`, `ingest`). When provided, the glossary is written under a scoped heading so multiple domains can coexist in one file. Empty means "general / current conversation."
+Field names, file layout, YAML rules, and the decision format are in [references/ontology-contract.md](references/ontology-contract.md). Read it before writing any file in a run.
+
+**Input**: $ARGUMENTS — optional scheme name (a lowercase slug such as `billing`, `auth`, `ingest`).
 
 ## Current Context
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Existing glossary**: !`ls research/ubiquitous-language.md 2>/dev/null || echo "(none yet)"`
-- **DDD artifacts**: !`ls research/ddd/ 2>/dev/null | head -10 || echo "(none)"`
-- **.jeff artifacts**: !`ls .jeff/ 2>/dev/null | head -10 || echo "(none)"`
+- **Branch**: !`git branch --show-current 2>/dev/null || true`
+- **Glossary**: !`ls research/glossary/ 2>/dev/null || echo "(no research/glossary/)"`
+- **Old markdown glossary**: !`ls research/ubiquitous-language.md 2>/dev/null || echo "(none)"`
+- **DDD artifacts**: !`ls research/ddd/ 2>/dev/null || echo "(none)"`
+- **jeff artifacts**: !`ls .jeff/ .jeff/glossary/ 2>/dev/null || echo "(none)"`
 
 ## Initial Response
 
-1. **If invoked with a scope**: begin Step 1 with `scope = $ARGUMENTS`.
-2. **If invoked without a scope but the conversation has clear domain material**: begin Step 1 with `scope = general` (or, after Step 1, offer to rename).
-3. **If the conversation is too thin to extract a glossary** (< ~6 domain-relevant sentences):
+Pick the mode from Current Context:
+
+1. **Too little material** (fewer than about six domain-relevant sentences in the conversation and no scope given):
    ```
-   I build and maintain a living domain glossary at research/ubiquitous-language.md
-   from the current conversation.
+   I build and maintain the project glossary (research/glossary/) from our conversation.
 
    There isn't enough domain material in our chat yet. Tell me about the domain
-   (the concepts, actors, lifecycle events, things that get created/moved/settled)
-   and then call /ubiquitous-language — or pass a scope:
+   (the concepts, actors, lifecycle events, things that get created, moved, or settled),
+   then call /ubiquitous-language, or pass a scheme name:
 
      /ubiquitous-language billing
    ```
-   Then wait.
+   Then wait. Write nothing.
+2. **`research/glossary/index.yml` exists**: incremental run. Begin Step 1.
+3. **`research/ubiquitous-language.md` exists but `index.yml` doesn't**: it is an old-format glossary. Run the migration in [references/migration.md](references/migration.md) first (it asks before changing anything), then begin Step 1.
+4. **Neither exists**: fresh run. Begin Step 1.
 
-## Brief-then-Ask Discipline
+**Scope.** The argument names the scheme. Without one, infer it from the conversation (a bounded context or area such as `billing`). If two or more schemes are plausible, ask with AskUserQuestion, offering the candidates you found plus `general`.
 
-Every `AskUserQuestion` in this skill must:
+## Brief-then-Ask
 
-1. **Brief** — name the ambiguity in full, quote the conflicting usages (e.g. *"'account' was used to mean both the buyer organization and the login identity"*), and recommend a canonical choice with one-line rationale.
-2. **Ask** — options are the actual candidate terms, each with a one-line description of what it would mean. Never generic yes/no.
+Every AskUserQuestion in this skill:
 
-## Process Steps
+1. **Brief**: names the conflict, quotes the conflicting usages (*"'account' was used for both the buyer organization and the login identity"*), and recommends a canonical choice with a one-line reason.
+2. **Ask**: the options are the actual candidate terms or outcomes, each with a one-line meaning, plus `defer`. Never a generic yes/no.
 
-### Step 1: Load existing state
+## Process
 
-1. If `research/ubiquitous-language.md` exists, read it completely.
-2. If `research/ddd/` exists, read the terms the DDD workflow wrote: the **Ubiquitous Language** section of each Bounded Context Canvas in `research/ddd/06-canvases.md`, and each context's **Core vocabulary** in `research/ddd/03-sub-domains.md`. These carry **authoritative terms** — record them in memory as the "DDD-authoritative set."
-3. If `.jeff/` exists, read `STORY_MAP.md`, `OPPORTUNITIES.md`, and `HYPOTHESES.md` if present. Names appearing repeatedly there are strong candidates for the glossary.
-4. If none of the above exist, proceed silently — don't flag the absence or propose creating them.
+### Step 1: Load
 
-### Step 2: Scan the conversation
+1. Read `research/glossary/index.yml` and **every** scheme it lists, not only the scope's, because cross-scheme links (`closeMatch`) and collisions only show up across schemes. Keep in mind each concept's `id`, labels, `status`, `source`, and scheme `authority`.
+2. If `research/ddd/` exists, read the **Ubiquitous Language** section of each Bounded Context Canvas in `research/ddd/06-canvases.md` and each context's **Core vocabulary** in `research/ddd/03-sub-domains.md`.
+3. **Canvas sync** (no question needed; the authority order is already decided): for the scope's context, every canvas term missing from the scheme is added as a concept with `status: accepted`, the canvas definition verbatim, and `source: research/ddd/06-canvases.md#<context>`. The scheme gets `authority: ddd`. Report these as "adopted from canvas" in Step 6.
+4. If `.jeff/glossary/` exists and `research/glossary/` doesn't, offer the move in [references/migration.md](references/migration.md) ("jeff fallback"). If both exist, read both and treat `research/` as canonical.
+5. If `.jeff/` exists, read `.jeff/STORY_MAP.md`, `.jeff/OPPORTUNITIES.md`, and `.jeff/HYPOTHESES.md` when present. Names that recur there are strong candidates.
+6. If nothing exists yet, carry on silently. Don't flag the absence.
 
-Extract from the current conversation:
+### Step 2: Scan and classify
 
-- **Nouns** — things created, modified, moved, counted, owned.
-- **Verbs / lifecycle events** — transitions between states (e.g. *submitted*, *settled*, *fulfilled*, *voided*).
-- **Actors** — people or systems that take action (e.g. *Customer*, *Reviewer*, *Scheduler*).
-- **Relationships** — "an X has one/many Y", "an X produces a Y."
+Extract from the conversation:
+- **Nouns**: things created, changed, moved, counted, owned.
+- **Lifecycle events**: transitions between states (*submitted*, *approved*, *shipped*).
+- **Actors**: people or systems that act (*Customer*, *Reviewer*).
+- **Relationships**: "an X has many Y", "an X produces a Y".
 
-Skip generic programming concepts (array, function, endpoint, cache) unless they've taken on domain meaning.
+Skip generic programming words (array, endpoint, cache) unless they've taken on domain meaning.
 
-Categorize each extracted term against the existing glossary + DDD-authoritative set:
+Classify each term against the loaded schemes:
 
-- **New** — not in either source.
-- **Confirmed** — matches an existing canonical term.
-- **Drift** — matches an existing alias or is used in a way that conflicts with an authoritative term.
-- **Ambiguity** — the same word was used for two different concepts in the conversation.
-- **Synonymy** — two or more different words were used interchangeably for the same concept.
+| Class | Test |
+|---|---|
+| **Confirmed** | Matches a concept's `prefLabel` or `altLabel` with the same meaning. |
+| **New** | Matches nothing. |
+| **Known drift** | Matches a `hiddenLabel` on a concept whose `decisions:` or `historyNote` already settle that word (migrated glossaries record past resolutions only in `historyNote`). Don't ask again; list it in the summary with the canonical term. |
+| **Drift** | Matches a `hiddenLabel` with no settling decision, or uses an accepted term in a way its definition rules out. A canvas definition stretched by chat (the canvas says *prior to approval*, the chat keeps using the term after approval) is Drift too: ask, don't just flag it. |
+| **Ambiguity** | One word used for two different things in the conversation. |
+| **Synonymy** | Two or more words used for one thing. |
+| **Cross-context** | The word is a `prefLabel` in another scheme with a different meaning. Recommend two concepts, one per scheme, linked by `closeMatch`. Merging them is the anti-pattern. |
 
-### Step 3: Resolve drift, ambiguity, synonymy
+### Step 3: Resolve (turn-based loop)
 
-For each item in **Drift / Ambiguity / Synonymy**, Brief-then-Ask — one question per conflict, in order of blast radius (how often the term appeared in chat).
+1. Order the Drift, Ambiguity, Synonymy, and Cross-context items by blast radius (how often each appeared).
+2. Brief-then-Ask one question per item. Examples:
+   - **Drift**: *"`order` in chat means what the Billing canvas calls `Purchase Request`. Recommend adopting `Purchase Request` and listing `order` as a hidden label."* Options: adopt the canvas term / override it (give a reason) / defer.
+   - **Ambiguity**: *"`account` meant the buyer organization and the login identity. Recommend splitting into `Customer` and `User`."* Options: that split / another split via Other / defer.
+   - **Synonymy**: *"`shipment`, `delivery`, and `dispatch` name one thing. Recommend `Shipment`."* Options: each candidate / defer.
+   - **Cross-context**: *"`Order` in Fulfillment is the approved request being shipped; in Billing the pre-approval request is `Purchase Request`. Recommend keeping both, linked by closeMatch."* Options: keep both and link them / merge into one / defer.
+3. After an answer, record the outcome in memory (the concepts it creates or changes, and the decision it needs). After every **6** questions, if items remain, ask: **Keep resolving** (n left) / **Stop and defer the rest**.
+4. Deferred items become concepts with `status: proposed` and `editorialNote: "deferred: <the open question>"`, so the next run picks them up.
+5. Confirmed, Known drift, and New terms need no question, with one exception: when other schemes exist and a New term could belong to more than one (a *Shipment* in `billing` or `fulfillment`), ask which scheme with AskUserQuestion, recommending the one whose context owns the lifecycle. New terms enter as `status: proposed` unless the user said they're settled.
 
-- **Drift**: *"`order` in chat seems to mean what `research/ddd/billing-bounded-context.md` calls `Purchase Request`. Recommend adopting the authoritative term `Purchase Request` and listing `order` as an alias to avoid."* Options: `adopt-authoritative`, `override-authoritative-with-reason`, `defer`.
-- **Ambiguity**: *"`account` was used to mean both the buyer org (what places orders) and the login identity (what signs in). Recommend splitting into `Customer` (buyer org) and `User` (login identity)."* Options: the candidate split, a user-provided alternative via `Other`, or `defer`.
-- **Synonymy**: *"`shipment`, `delivery`, and `dispatch` are all used for the same concept. Recommend `Shipment` (matches existing `research/ddd/fulfillment-bounded-context.md`)."* Options: each candidate, or `defer`.
+### Step 4: Write
 
-Never autodecide a conflict — always ask. **Confirmed** and **New** terms don't require asking.
+**4a. Decision records first**, so their ids exist before the schemes reference them. For each resolution (not for deferrals, Confirmed, or New), call the write-artifact skill with the Skill tool:
 
-### Step 4: Write / update the glossary
+```
+path: research/decisions/{{date}}-<slug-of-the-outcome>.md
+template: decision
+frontmatter:
+  title: <the outcome, e.g. Split account into Customer and User>
+  status: accepted
+  decision-makers: [user]
+  affects: [<every concept id created or changed>]
+  source: research/ubiquitous-language.md
+---BODY---
+# <title>
 
-Path: `research/ubiquitous-language.md` (single file, scoped by heading).
+## Context and Problem Statement
+<the conflicting usages, quoted>
 
-Structure (preserve existing content; update only the affected scope):
+## Considered Options
+- <each option you offered>
 
-```markdown
-# Ubiquitous Language
-
-> Living domain glossary. Lightweight companion to DDD bounded-context canvases.
-> When a term is defined authoritatively in `research/ddd/*` or `.jeff/*`, this file
-> cross-references it rather than redefining it.
-
-## <scope-name>
-
-### Terms
-
-| Term        | Definition                                  | Aliases to avoid         | Source                               |
-| ----------- | ------------------------------------------- | ------------------------ | ------------------------------------ |
-| **Customer** | Buyer organization that places orders      | account, client, buyer   | research/ddd/billing-bc.md (authoritative) |
-| **User**    | Authentication identity in the system       | account, login           | this file                            |
-
-### Relationships
-
-- A **Customer** has one or more **Users**
-- A **Purchase Request** belongs to exactly one **Customer**
-
-### Example dialogue
-
-> **Dev:** "..."
-> **Domain expert:** "..."
-
-### Flagged ambiguities
-
-- `account` was used to mean both **Customer** and **User** — resolved 2026-04-24 as separate terms.
-
-### History
-
-- 2026-04-24 — initial extraction, split `account` into `Customer` / `User`, adopted `Purchase Request` from DDD canvas.
+## Decision Outcome
+Chosen option: "<choice>", because <the user's reason or your recommendation's reason>.
 ```
 
-Rules:
+The id is the file name without `.md`. Check the one-line result: `Error:` means nothing was written; fix what it names and resend (at most twice). If the slug already exists for an unrelated decision, add `-2`.
 
-1. **Opinionated** — pick one canonical term; list others as aliases. Never offer "either is fine."
-2. **Tight definitions** — one sentence, what it **is** (not what it does).
-3. **Source column** — either `this file` or a relative path to the authoritative DDD/jeff artifact. This is the main differentiator from a standalone glossary.
-4. **Group into multiple tables only when natural clusters emerge** (by sub-scope, lifecycle, or actor). Don't force groupings.
-5. **Skip module/class names** unless they carry domain meaning outside code.
-6. **Example dialogue** — 3–5 exchanges showing the terms used precisely; rewrite it on each update so it incorporates new terms.
-7. **Never delete history** — append to the History section; do not overwrite prior entries.
+**4b. Schemes.** Edit scheme files in place; create a file only for a new scheme, and add it to `index.yml` in the same step. For every change:
+- add new concepts at the end of `concepts:`; never reorder or remove existing ones
+- add avoided words to `hiddenLabel`, accepted variants to `altLabel`
+- add the decision id to the concept's `decisions:` list
+- append a quoted `historyNote` entry: `"YYYY-MM-DD: <what changed> (decision <id>)"`
+- a rename: deprecate the old concept (`status: deprecated`, `isReplacedBy: <new id>`) and create the new one
+- cross-context: create the concept in its own scheme and add `closeMatch` on both sides
 
-### Step 5: Summary
+**4c. Human index.** Regenerate `research/ubiquitous-language.md` from [templates/human-index.md](templates/human-index.md): the schemes table, a **Terms at a glance** table built from the YAML (other skills read meanings from it, so include every accepted and proposed concept), the example dialogue (rewrite it only when this run added or renamed accepted terms; otherwise keep it), appended flagged ambiguities, the decisions written this run, and one appended History line. Keep existing Flagged ambiguities and History lines; they are append-only.
 
-Print to chat:
+### Step 5: Gate 1
 
-- **Updated**: new terms added, aliases captured.
-- **Resolved conflicts**: each ambiguity / synonymy resolution, one line each.
-- **Deferred**: anything the user said skip on.
-- **Cross-references**: any term now sourced from a DDD/jeff artifact rather than this file.
+```bash
+${CLAUDE_SKILL_DIR}/scripts/ontology-check research/glossary research/decisions
+```
 
-End with one-line pointer: "Glossary at `research/ubiquitous-language.md`. Re-run `/ubiquitous-language [scope]` any time the vocabulary drifts again."
+Exit 0: continue. Exit 1: fix each reported line (the contract's YAML rules cover most of them: quote values containing `: `, keep plain values on one line, list every scheme in `index.yml`) and re-run, at most 3 times. If it still fails, stop and report the remaining errors; don't describe the run as complete.
 
-## Guidelines
+### Step 6: Summary
 
-1. **Defer to DDD, don't compete with it.** If `research/ddd/` defines a term authoritatively, this file quotes it and links — it does not redefine.
-2. **Opinionated over neutral.** Glossaries that list three equivalent names for one concept are failures; the whole point is to pick one.
-3. **Flag, don't hide, conflicts.** Every ambiguity that was resolved belongs in the Flagged ambiguities section so future readers see the history.
-4. **Additive on re-run.** Never drop an existing term; either confirm it or mark it as superseded with a pointer to the new term.
-5. **Only domain-relevant.** "A file is a file" is not ubiquitous language. Skip it.
-6. **One file, scoped by heading.** Multiple glossaries rot independently — a single durable file with sub-headings is easier to keep honest.
-7. **Never autodecide a conflict.** Drift / ambiguity / synonymy each get a Brief-then-Ask. Silent resolution is how glossaries end up wrong.
+Print:
+- **Adopted from canvas**: terms copied from DDD canvases.
+- **Added / updated**: new concepts and labels, by scheme.
+- **Resolved**: one line per resolution with its decision id.
+- **Known drift**: words from chat that the glossary already settled, with the term to use instead.
+- **Deferred**: open items now marked `proposed`.
+- **Gate 1**: passed, or the remaining errors.
+
+End with: "Glossary in `research/glossary/` (index: `research/ubiquitous-language.md`). Re-run `/ubiquitous-language [scheme]` whenever the vocabulary drifts."
+
+## Example
+
+Conversation: "When a customer's account submits an order, finance approves it… the account is also what people log in with… ops calls a shipment a dispatch." The Billing canvas defines `Purchase Request` and `Customer`.
+
+Result after three answers (adopt canvas term, split account, pick Shipment):
+- `research/glossary/billing.yml`: `billing/purchase-request` (`hiddenLabel: [order]`, canvas source), `billing/customer` and `billing/user` (both with `hiddenLabel: [account]`), `billing/shipment` (`hiddenLabel: [delivery, dispatch]`)
+- three files in `research/decisions/`, each with `affects` naming those ids
+- `research/ubiquitous-language.md` regenerated; Gate 1 passed
 
 ## Troubleshooting
 
-- **Conversation is a long research session with hundreds of terms** → Brief-then-Ask for scope: *"extract top-N by frequency / extract only flagged conflicts / extract everything"*. Default top-N.
-- **DDD artifact says one thing, user says another in chat** → surface as Drift and ask explicitly: *"Override the authoritative definition, or adopt it here?"*. If override, record the reason in History.
-- **Two scopes overlap (same term means different things in billing vs. ingest)** → keep both, each under its own scope heading. Mention the collision in Flagged ambiguities under both scopes.
-- **User asks for a different output path** → honor it and record the chosen path in History. Prefer `research/` over `thoughts/shared/` — glossaries are durable.
+- **A markdown glossary exists next to `research/glossary/`** → it's the index; regenerate it from the YAML. If it has hand-added terms the YAML lacks, treat them as New candidates and ask before adopting them.
+- **The canvas and the chat disagree** → Drift. If the user overrides the canvas, record the reason in the decision; the canvas itself is changed only through the DDD skills.
+- **Hundreds of candidate terms** → Brief-then-Ask for scope: top N by frequency / only flagged conflicts / everything. Default to top N.
+- **write-artifact returns `Error: Gate 1: …`** → the decision's frontmatter or sections are wrong; fix the args and resend. If write-artifact isn't installed, write the record directly in the contract's format and let Step 5 check it.
+- **The user wants a different output location** → `research/glossary/` and `research/decisions/` are shared with other skills; explain that, and only move them if the user insists, noting the location in the index's History.
+
+## Guidelines
+
+1. **Defer to DDD, don't compete with it.** Canvas terms are copied in and cited, never reworded.
+2. **Opinionated over neutral.** A glossary with three equal names for one concept has failed; pick one and hide the rest.
+3. **Flag, don't hide, conflicts.** Resolved ambiguities stay visible in the index's Flagged ambiguities and in decision records.
+4. **Additive on re-run.** Never drop a concept; confirm it, extend it, or deprecate it with a pointer to its replacement.
+5. **Only domain language.** "A file is a file" is not ubiquitous language.
+6. **One directory, one index.** Schemes are separate files (decision `2026-11-29-scheme-per-file`), but they live in one folder behind one `index.yml`, so nothing rots in a forgotten copy.
+7. **Never decide a conflict yourself.** Silent resolution is how glossaries end up wrong.

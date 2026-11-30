@@ -18,7 +18,7 @@ The one place that says how skills write terms and decisions. Other skills link 
 
 ```
 research/
-  ubiquitous-language.md        # human index: links, example dialogue, flagged ambiguities
+  ubiquitous-language.md        # human index: links, generated term table, example dialogue, ambiguities
   glossary/
     index.yml                   # which schemes exist and their authority
     <scheme>.yml                # one SKOS ConceptScheme per bounded context or vocabulary
@@ -156,7 +156,7 @@ The checker reads a deliberately small subset of YAML, so files stay easy to wri
 ~/.claude/skills/ubiquitous-language/scripts/ontology-check .jeff/
 ```
 
-Inside the claude-agentic repo the script is at `skills/ubiquitous-language/scripts/ontology-check`. It needs only `python3`. It checks every scheme, index, and decision file under the given paths against `ontology/taxonomy.schema.json`, plus the rules a schema can't express: concept ids start with their scheme, ids are unique in a file, every scheme file is listed in its `index.yml` (and every listed file exists), a decision's id matches its file name, and the two MADR sections are present. Errors look like:
+Inside the claude-agentic repo the script is at `skills/ubiquitous-language/scripts/ontology-check`. In another skill's SKILL.md body, reference it relative to that skill's own directory, `CLAUDE_SKILL_DIR` + `/../ubiquitous-language/scripts/ontology-check` (written with the usual `${...}` substitution), and pre-approve the same path in `allowed-tools`; write-artifact does this. It needs only `python3`. It checks every scheme, index, and decision file under the given paths against `ontology/taxonomy.schema.json`, plus the rules a schema can't express: concept ids start with their scheme, ids are unique in a file, every scheme file is listed in its `index.yml` (and every listed file exists), a decision's id matches its file name, and the two MADR sections are present. Errors look like:
 
 ```
 research/glossary/billing.yml: concepts[2].status: 'approved' is not one of: proposed, accepted, deprecated
@@ -170,6 +170,6 @@ Gate 2 (SHACL shapes and SPARQL checks against the whole graph, for example "thi
 
 Keep the hook in the calling skill to a line or two and link here for the details.
 
-- **Load** (to use canonical names): read `research/glossary/index.yml`, then the schemes it lists. Fall back to `.jeff/glossary/`. If neither exists, carry on silently.
+- **Load** (to use canonical names): read `research/glossary/index.yml`, then the schemes it lists. Fall back to `.jeff/glossary/`. If neither exists, carry on silently. For a quick read, the **Terms at a glance** table in `research/ubiquitous-language.md` is generated from the schemes on every run.
 - **Propose a term**: `/ubiquitous-language` owns accepted terms. Other skills either list candidates (label, definition, source, code locations) in their own artifact under "Terminology observed" and suggest `/ubiquitous-language`, or append `status: proposed` concepts to a scheme they own (jeff's `discovery` scheme, a DDD context's scheme). They never change or remove an accepted concept.
-- **Record a decision**: write a decision record as above, with `affects` naming the concepts it settles and `source` naming the artifact. Then run Gate 1 on `research/decisions/`.
+- **Record a decision**: call the write-artifact skill with `template: decision` and a path under `research/decisions/`; it derives the id, runs Gate 1, and returns `Error:` if the record is invalid. Name the settled concepts in `affects` and the artifact in `source`.

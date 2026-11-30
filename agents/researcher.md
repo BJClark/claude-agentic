@@ -105,7 +105,7 @@ plans/
 └── YYYY-MM-DD-<topic>.md
 
 .jeff/
-├── <NAME>_STORY_MAP.md
+├── STORY_MAP.md
 ├── OPPORTUNITIES.md
 ├── HYPOTHESES.md
 ├── TASKS.md

@@ -141,7 +141,7 @@ horizontal. The contract is the foundation that every hook in Phases 3–7 depen
 4. `ontology/fixtures/{valid,invalid}/…`: include the Phase 1 drift cases as invalid fixtures.
 5. `scripts/ontology-check`: Gate 1 uses `python3 -I` with a stdlib-only YAML subset, or `uv run --with jsonschema,pyyaml` if present. Decide during implementation and prefer zero dependencies.
 6. `skills/ubiquitous-language/references/ontology-contract.md`: the single human doc. It covers file layout, field meanings with SKOS mapping, the authority order, the jeff fallback, and how to emit a decision.
-7. `skills/write-artifact/templates/glossary-scheme.md` and `decision.md`, plus rows in `SKILL.md:38` and `references/api.md:114-126`. write-artifact runs Gate 1 after writing these kinds.
+7. ~~`glossary-scheme.md`~~ (dropped: ubiquitous-language owns scheme YAML and edits it in place) and `skills/write-artifact/templates/decision.md`, plus rows in `SKILL.md:38` and `references/api.md:114-126`. write-artifact runs Gate 1 after writing these kinds.
 8. Seed `research/decisions/` in claude-agentic with this session's decisions (format, MADR, location, ids, authority order, ddd numbering) as dogfood.
 
 ### Success Criteria
@@ -171,8 +171,8 @@ vertical
 - `improve-codebase-architecture`: publish `references/LANGUAGE.md` terms as scheme `arch` (shipped reference, not per project). Rejection docs (`:151`) → decisions with `status: rejected`.
 
 ### Success Criteria
-- [ ] On a sample conversation with one ambiguity and one synonymy, the run produces 1 scheme file, 2 decisions, and Gate 1 passes
-- [ ] Re-run is additive: existing concepts are preserved, `historyNote` is appended, and nothing is deleted
+- [x] On a sample conversation with one ambiguity and one synonymy, the run produces 1 scheme file, 2 decisions, and Gate 1 passes (evals: first-run, 4 decisions)
+- [x] Re-run is additive: existing concepts are preserved, `historyNote` is appended, and nothing is deleted (evals: rerun-existing-yaml)
 - [ ] Manual: the human index reads like the old file
 
 ---
