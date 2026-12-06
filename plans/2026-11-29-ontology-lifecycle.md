@@ -167,7 +167,7 @@ vertical
   - **Step 3**: each resolution → decision record.
   - **Step 4**: write YAML schemes plus the `research/ubiquitous-language.md` human index. Cross-context same-word cases → two concepts with `closeMatch`.
   - **Step 5**: run Gate 1.
-- `grill-me`: point `pending_glossary_updates` (`:131,152`) and Grill Outcomes (`:150`) at the hub and at decision emission.
+- `grill-me`: point `pending_glossary_updates` (`:131,152`) and Grill Outcomes (`:150`) at the hub and at decision emission. Done 2026-12-06: loads the YAML glossary and decisions, records user-picked decisions via write-artifact, hands drift rows to the hub (see `research/2026-12-06-skill-builder-grill-me.md`).
 - `improve-codebase-architecture`: publish `references/LANGUAGE.md` terms as scheme `arch` (shipped reference, not per project). Rejection docs (`:151`) → decisions with `status: rejected`.
 
 ### Success Criteria
