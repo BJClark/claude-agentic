@@ -162,7 +162,7 @@ Inside the claude-agentic repo the script is at `skills/ubiquitous-language/scri
 research/glossary/billing.yml: concepts[2].status: 'approved' is not one of: proposed, accepted, deprecated
 ```
 
-It exits 0 when everything is well formed, 1 otherwise. Fix every reported line, then re-run.
+It exits 0 when everything is well formed (or an existing folder holds nothing to check), 1 when a file is malformed, and 2 when a given path doesn't exist, which usually means the command ran from the wrong directory; run it from the project root. Fix every reported line, then re-run.
 
 Gate 2 (SHACL shapes and SPARQL checks against the whole graph, for example "this plan uses a hiddenLabel") is not available yet: `--gate 2` exits 2, and `--gate all` runs Gate 1 with a notice.
 

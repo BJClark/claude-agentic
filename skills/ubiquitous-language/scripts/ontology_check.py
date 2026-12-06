@@ -542,6 +542,11 @@ def main(argv=None):
     with open(SCHEMA_PATH, encoding="utf-8") as handle:
         validator = Validator(json.load(handle))
 
+    missing = [p for p in args.paths if not os.path.exists(p)]
+    if missing:
+        print("ontology-check: path not found (check the working directory): " + " ".join(missing))
+        return 2
+
     files = collect(args.paths)
     if not files:
         print("ontology-check: no glossary or decision files found under: " + " ".join(args.paths))
