@@ -44,7 +44,7 @@ Read `${CLAUDE_SKILL_DIR}/templates/<template>.md`. If it doesn't exist → `Err
 ### 4. Assemble
 
 In this order:
-1. Each `{{key}}` other than `{{body}}`: `date`, `last_updated` (today), `git_commit`, `branch`, `repository` come from Current Context; any other key comes from the caller's frontmatter; a key with no value becomes the literal `TBD`. Never leave a raw `{{...}}`.
+1. Each `{{key}}` other than `{{body}}`: `date`, `last_updated` (today), `git_commit`, `branch`, `repository` come from Current Context; any other key comes from the caller's frontmatter; a key with no value becomes the literal `TBD`. Never leave a raw `{{...}}`. A `title` that contains `: ` or ` #`, or starts with a quote, goes in double quotes with any inner `"` escaped, so a title like `Purchase Request: one status` stays valid YAML.
 2. Caller frontmatter keys the template has no placeholder for go on their own lines just before the closing `---`, in the order given. Optional decision fields (`affects`, `supersedes`, `source`, `decision-makers`, `consulted`, `informed`, `tags`) arrive this way, so an omitted one is simply absent rather than `TBD`.
 3. Replace `{{body}}` once with the body. Don't scan the body for placeholders.
 
@@ -97,7 +97,7 @@ Result: `Wrote <n> bytes to research/decisions/2026-11-29-split-account.md (Gate
 
 - **Gate 1 names `status`** → the caller didn't pass `status`, so it became `TBD`. Resend with one of `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.
 - **Gate 1 names a missing MADR section** → the body needs `## Context and Problem Statement` and `## Decision Outcome` headings.
-- **Gate 1 reports a YAML error** → a frontmatter value contains `: ` or starts with a quote or bracket; the caller must quote it.
+- **Gate 1 reports a YAML error** → a frontmatter value other than `title` contains `: ` or starts with a quote; the caller must quote it. Titles are quoted here (step 4).
 
 ## Guidelines
 
