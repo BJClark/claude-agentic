@@ -1,0 +1,7 @@
+title: Architecture vocabulary (shipped with improve-codebase-architecture)
+schemes:
+  - scheme: arch
+    file: arch.yml
+    title: Architecture
+    authority: reference
+    description: Shape words for deepening reviews. Domain names come from the project's own glossary.

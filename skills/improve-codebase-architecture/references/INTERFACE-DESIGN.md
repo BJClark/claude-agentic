@@ -6,7 +6,7 @@ Uses the vocabulary in [LANGUAGE.md](LANGUAGE.md) — **module**, **interface**,
 
 ## When to invoke
 
-From the main SKILL.md Step 4.5 only, and only after `/grill-me` has surfaced ≥2 real open questions about the interface shape. If grill-me closed out clean, the grilled interface is the answer — don't run this step for ceremony.
+From SKILL.md Step 5 only, when the grill left at least two open questions about the interface shape (Deferred or New open questions that name the interface). SKILL.md asks the user first; if the grill closed the interface, the grilled sketch is the answer and this step doesn't run.
 
 ## Process
 
@@ -23,7 +23,7 @@ Show this to the user, then immediately proceed to Step 2. The user reads and th
 
 ### 2. Spawn subagents
 
-Spawn exactly 3 subagents in parallel using the `Task` tool (4 only when dependency category is 3 or 4, per Agent 4 below) (`subagent_type: general-purpose` or `subagent_type: Plan`, per the design brief's shape). Each must produce a **radically different** interface for the deepened module.
+Spawn 3 `architect` agents with model `sonnet` (4 when the dependency category is ports-and-adapters or true-external, per Agent 4 below), all in **one message** so they run in parallel. Pass `model: sonnet` on each call: the agent definition pins a different model. Each must produce a **radically different** interface for the deepened module. Tell each to write its design under the run's outputs (`thoughts/shared/<slug>-arch-alternative-<constraint>.md`) and return its ≤300-word summary.
 
 Prompt each subagent with a separate technical brief (file paths, coupling details, dependency category from DEEPENING.md, what sits behind the seam). The brief is independent of the user-facing problem-space explanation in Step 1. Give each agent a different design constraint:
 
@@ -33,11 +33,11 @@ Prompt each subagent with a separate technical brief (file paths, coupling detai
 - **Agent 4** (only when dependency category is 3 or 4) — *"Design around ports & adapters for the cross-seam dependency. Interface on our side of the port must be technology-agnostic."*
 
 Each subagent's brief must include:
-- The deep module's name (from the domain glossary at `research/ubiquitous-language.md`).
-- The relevant `LANGUAGE.md` terms.
+- The deep module's name, using the project glossary's prefLabels (`research/glossary/` schemes; concept ids for reference).
+- The arch terms from `glossary/arch.yml` (prefLabel and one-line definition), and the words they replace.
 - The relevant `DEEPENING.md` dependency category.
-- The grill outcomes (Resolved / Deferred / New) as context — so the subagent knows which constraints are firm vs open.
-- An instruction to use the ubiquitous-language and LANGUAGE.md vocabulary verbatim in the output.
+- The grill outcomes (Resolved / Deferred / New open questions) and any decision ids they cite, so the agent knows which constraints are firm and which are open.
+- An instruction to use the glossary and arch vocabulary verbatim in the output.
 
 Each subagent outputs:
 
@@ -64,7 +64,7 @@ After comparing, give your own **opinionated recommendation** — which design y
 - **Brief**: summarize the three-way comparison in one paragraph and restate your recommendation with one-line rationale.
 - `AskUserQuestion` options: one per design (`label` = short name, `description` = the key trade-off), plus `hybrid-<A>+<B>` if you proposed one, plus `none-want-more` (loops back to Step 2 with different constraints).
 
-Record the chosen interface in the ticket body produced by SKILL.md Step 6. The ticket should include:
+Record the chosen interface in the ticket body (references/TICKET.md). The ticket should include:
 - The chosen interface (signature + invariants).
 - Why it beat the alternatives (one line each, from your comparison).
 - What the implementation hides (from the winning subagent's output).
@@ -74,4 +74,4 @@ Record the chosen interface in the ticket body produced by SKILL.md Step 6. The 
 - **Three genuinely different designs, not three flavours of one.** If two of your subagents return near-identical interfaces, re-prompt with sharper constraints.
 - **Be opinionated at Step 3.** The user wants a strong read, not a menu. Recommend one.
 - **Don't over-run this step.** Two rounds of "design it twice" means the problem isn't ready for a ticket — kick it to `/tech-spec`.
-- **Ground every design in `LANGUAGE.md` and the domain glossary.** A design that uses "boundary," "service," or a name absent from `research/ubiquitous-language.md` is a rewrite, not a design.
+- **Ground every design in the arch scheme and the project glossary.** A design that uses "boundary," "service," or a domain name absent from the glossary is a rewrite, not a design; a genuinely new domain name goes to the drift rows for `/ubiquitous-language`.
