@@ -186,7 +186,7 @@ Research surfaces candidate terms, tech-spec and create-plan use canonical names
 vertical
 
 ### Changes Required
-- **research-codebase**: add a terminology-scout pass in Step 3 (`:48-75`), and a "Terminology observed" template section (`templates/research-doc-template.md:79`) listing terms as `proposed` with code locations. Offer `/ubiquitous-language` at the end.
+- **research-codebase**: add a terminology-scout pass in Step 3 (`:48-75`), and a "Terminology observed" template section (`templates/research-doc-template.md:79`) listing terms as `proposed` with code locations. Offer `/ubiquitous-language` at the end. Done 2026-12-12: terminology worker plus main-agent matching, Terminology observed section, write-artifact output under `research/`, one closing question for the handoff (see `research/2026-12-12-skill-builder-research-codebase.md`).
 - **tech-spec**:
   - Step 1 (`:66-74`) and `references/candidate-generation.md:24-39`: load the glossary.
   - Components (`:169`): flag new nouns.

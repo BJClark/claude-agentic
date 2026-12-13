@@ -1,126 +1,60 @@
----
-date: [ISO format with timezone - e.g., 2025-02-07T10:30:00-08:00]
-researcher: [Your name]
-git_commit: [Commit hash from `git rev-parse HEAD`]
-branch: [Branch name from `git branch --show-current`]
-repository: [Repository name]
-topic: "[Research Question/Topic]"
-tags: [research, codebase, relevant-component-names]
-status: complete
-last_updated: [YYYY-MM-DD]
-last_updated_by: [Your name]
----
+# Research: [question or topic]
 
-# Research: [Research Question/Topic]
-
-**Date**: [Current date/time with timezone]
-**Researcher**: [Your name]
-**Git Commit**: [Commit hash]
-**Branch**: [Branch name]
-**Repository**: [Repository name]
+**Ticket**: [id and title, or omit this line]
 
 ## Research Question
 
-[Original user query - be specific]
+[The question as asked, plus the ticket's framing if there is one]
 
 ## Summary
 
-[2-3 paragraph high-level overview of findings]
+[Two or three paragraphs on what exists and how it fits together, with file:line references]
 
-Key discoveries:
-- [Major finding 1]
-- [Major finding 2]
-- [Major finding 3]
+Key findings:
+- [Finding with file:line]
+- [Finding with file:line]
 
 ## Detailed Findings
 
-### [Component/Area 1]
+### [Component or area]
 
 **Location**: `path/to/file.ext:123-145`
-
-**Purpose**: [What this component does]
-
-**Implementation Details**:
-- [Detail 1 with file:line reference]
-- [Detail 2 with file:line reference]
-
-**Connections**:
-- Calls: `other/component.ext:67`
-- Called by: `consumer/code.ext:34`
-- Dependencies: [List key dependencies]
-
-### [Component/Area 2]
-
-[Similar structure...]
+**Purpose**: [What it does]
+**How it works**:
+- [Detail with file:line]
+**Connections**: calls `other.ext:67`; called by `caller.ext:34` (or "no callers found")
 
 ## Code References
 
-Quick reference index of key files:
+- `path/to/file.ext:123` - [what is there]
 
-- `path/to/main-file.py:123` - Primary entry point
-- `path/to/handler.py:45-67` - Core business logic
-- `path/to/helper.ts:89` - Utility function
-- `path/to/config.json` - Configuration
+## Architecture
 
-## Architecture Documentation
-
-### Patterns Used
-
-- **Pattern 1**: [Description with examples]
-- **Pattern 2**: [Description with examples]
-
-### Data Flow
-
-```
-Entry Point → Processing → Storage → Response
-[file:line] → [file:line] → [file:line] → [file:line]
-```
-
-### Key Design Decisions
-
-1. **[Decision 1]**: [Rationale found in code/comments]
-2. **[Decision 2]**: [Rationale found in code/comments]
+- **Patterns**: [patterns used, with examples]
+- **Data flow**: `entry file:line` → `step file:line` → `storage file:line`
+- **Recorded decisions**: [decision ids that cover this area, and whether the code matches them, stated as fact]
 
 ## Executable Specification Surface
 
-Outside-in / BDD harness detection. If absent, state "No outside-in harness detected" explicitly.
+[Say "No outside-in harness detected" when there is none; /create-plan reads this section.]
 
 - **Harness**: [Cucumber / pytest-bdd / RSpec feature / Playwright+cucumber / Behave / none]
 - **Run command**: `[exact CLI]`
-- **Spec locations**: `[e.g. features/**/*.feature, spec/acceptance/**]`
-- **Step definitions**: `[path]`
-- **Tag conventions**: `[@wip, @smoke, etc.]`
-- **CI integration**: [yes/no — which job/stage]
-- **Current baseline**: [N passing / M pending / K skipped]
-- **Coverage of this topic**: [which behaviors already have specs; which do not]
+- **Spec locations**: `[paths]`
+- **Step definitions**: `[paths]`
+- **Tag conventions**: [tags and default filters]
+- **CI integration**: [job and trigger, or none]
+- **Current baseline**: [pass / pending / skipped counts, or "by reading, not run"]
+- **Coverage of this topic**: [behaviors with specs; behaviors without]
+
+## Terminology observed
+
+[Table and drift rows in the format from references/terminology.md. With no glossary, say so in the first line.]
 
 ## Historical Context
 
-[If relevant documents/tickets exist, reference them]
-
-- `docs/adr/001-decision.md` - Architectural decision about X
-- `notes/spike-report.md` - Exploration of Y approach
-- Linear ticket ENG-123 - Original requirement
-
-## Related Research
-
-[Links to other research documents in this repository]
-
-- `research/2025-01-15-related-topic.md`
-- `thoughts/shared/research/2024-12-01-background.md`
+- [Prior research, plans, decisions, commits from git log, with paths or hashes]
 
 ## Open Questions
 
-[Areas that need further investigation or couldn't be answered]
-
-1. **[Question 1]**: [Why it couldn't be answered yet]
-2. **[Question 2]**: [What additional research is needed]
-
-## Follow-up Research [Timestamp]
-
-[If follow-up research added later, use this section]
-
-**Added**: [Date/time]
-**Question**: [Follow-up question]
-
-[Findings...]
+1. **[Question]**: [why it couldn't be answered, or the missing file a prior cites]

@@ -1,158 +1,98 @@
 ---
 name: research-codebase
-description: "Research a part of the codebase comprehensively — components, patterns, connections — and document what exists without evaluation. Use when you need a factual deep-dive before planning a change. Triggers on 'research how X works', 'document the Y subsystem', 'map the code for Z'."
+description: "Researches a part of the codebase with parallel read-only subagents and documents what exists (components, data flow, callers, outside-in test specs) in research/YYYY-MM-DD-topic.md, without evaluating it. Also records the domain terms the code uses against the project glossary (research/glossary/) and offers the drift to /ubiquitous-language. Use for a factual deep-dive before /tech-spec or /create-plan, as the research step for a ticket, or to map how a subsystem works. Triggers on 'research how X works', 'document the Y subsystem', 'map the code for Z', 'research ENG-1234', 'how does X get from A to B'."
 model: sonnet
-allowed-tools: Read, Grep, Glob, Bash(git *), Task, AskUserQuestion, TodoWrite, Skill
-argument-hint: [research-question]
+allowed-tools: Read, Grep, Glob, Edit, Agent, AskUserQuestion, Skill, Bash(git branch *), Bash(git log *), Bash(git status *), Bash(ls *), Bash(gh repo view *)
+argument-hint: [question or ticket id]
 ---
 
 # Research Codebase
 
-Research the following topic: **$ARGUMENTS**
+Document how a part of the codebase works today, so planning starts from facts rather than guesses.
 
-## Current Codebase Context
+- **Describe, don't evaluate.** Say what exists, where, and how it connects. No improvements, critiques, or root-cause analysis unless the user asks: `/tech-spec` and `/create-plan` make the choices, and they need facts kept apart from opinions. A mismatch with the glossary or an accepted decision is a fact: state it with the id, and recommend nothing.
+- **The glossary is read-only here.** `/ubiquitous-language` owns `research/glossary/`. This skill lists what the code says under **Terminology observed** and offers the rows; it never edits glossary files.
+- **Workers read; you verify.** Subagents have no shell. Run `git log` and any other commands yourself, and read the cited lines before keeping a worker's claim.
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Modified Files**: !`git status --short`
-- **Repository**: !`git rev-parse --show-toplevel`
+Research: **$ARGUMENTS**
 
-## CRITICAL: Document What Exists
+## Current Context
 
-- DO NOT suggest improvements or changes unless explicitly asked
-- DO NOT perform root cause analysis unless explicitly asked
-- DO NOT propose enhancements unless explicitly asked
-- DO NOT critique implementation or identify problems
-- ONLY describe what exists, where it exists, how it works, and how components interact
+- **Branch**: !`git branch --show-current 2>/dev/null || true`
+- **Last commit**: !`git log -1 --oneline 2>/dev/null || true`
+- **Modified files**: !`git status --short 2>/dev/null || true`
+- **Priors present**: !`ls -d research/glossary research/decisions research/ddd .jeff/glossary .jeff/decisions thoughts/shared/tickets 2>/dev/null || true`
 
-You are creating technical documentation of the existing system.
+## Initial Response
 
-## Linear Ticket Detection
+With a question or ticket, start Step 1. Without one, ask what to research (a question, a subsystem, or a ticket id) and wait.
 
-If the input references a Linear ticket (e.g. `ENG-1234`, `PLAT-56`, or a `thoughts/shared/tickets/*.md` file):
-1. Note the ticket identifier for later use in Step 8 (automatic upload)
-2. If a ticket file exists, read it fully for context
-3. If only an identifier is provided, fetch ticket details using Linear MCP tools (see [Linear reference IDs](../linear/references/ids.md) for workspace and team IDs)
-4. Use the ticket's title and description to inform the research question
+## Step 1: Pin the question
 
-## Research Process
+- A ticket id (`ENG-1234`) or ticket file: read `thoughts/shared/tickets/<id>*.md` if it exists, else fetch the issue with the Linear MCP get-issue tool (for example `mcp__claude_ai_Linear__get_issue`). Turn its title and description into the research question, and keep the id for the file name and Step 7.
+- Read every file the user names in full before spawning anything.
 
-### 1. Read Mentioned Files First
-If user mentions specific files, read them FULLY (no limit/offset) before proceeding.
+## Step 2: Load priors
 
-### 2. Decompose & Plan
-- Break down query into research areas using TodoWrite
-- Identify components, patterns, concepts to investigate
-- Consider relevant directories and architectural patterns
+Read these yourself; they are small and the matching in Step 4 depends on them.
+- **Glossary**: `research/glossary/index.yml`, then each scheme it lists; else `.jeff/glossary/`. Build a label table: every prefLabel, altLabel, and hiddenLabel → concept id, label kind, status. No glossary: note it and carry on.
+- **Decisions**: frontmatter only (id, title, status) from `research/decisions/` or `.jeff/decisions/`.
+- **Canvas terms**: the term tables in `research/ddd/06-canvases.md` and `research/ddd/03-sub-domains.md`, if present.
 
-### 3. Spawn Parallel Sub-Agents
+## Step 3: Fan out
 
-Use the Task tool to spawn these sub-agent types in parallel:
+Send these `Agent` calls in one message (at most six) so they run in parallel. Each brief carries the research question, the scope paths, and "read-only; cite file:line for every claim".
+- **scout** (`haiku`): where the relevant files, entry points, and tests live.
+- **researcher**, code-investigation mode (`sonnet`): how it works: data flow, callers and callees, state, error paths. Split into two briefs when the topic has two independent areas.
+- **researcher**, code-investigation mode (`haiku`): outside-in specs. Find any BDD or acceptance harness (Cucumber or Gherkin `.feature` files, pytest-bdd, RSpec feature or request specs, Playwright or Cypress with cucumber, Behave, Capybara, Robot Framework) and return the fields of the template's Executable Specification Surface section, counting scenarios by reading. Say "none" explicitly when there is none; `/create-plan` plans spec-first only when this section names a harness.
+- **Explore** (`haiku`): domain terms, using the brief in [references/terminology.md](references/terminology.md).
+- **researcher**, artifact-research mode (`haiku`): related docs in `research/`, `plans/`, `.jeff/`, and decision records that touch the scope.
 
-**Codebase Research:**
-- **scout**: Find WHERE files/components live
-- **researcher** (code-investigation mode): Understand HOW code works
-- **researcher** (code-investigation mode): Find similar patterns/examples
+## Step 4: Verify and match
 
-**Executable Specification Surface (always run):**
-Spawn a dedicated locator/analyzer pass to detect any outside-in / BDD test harness and document it. Look for Cucumber/Gherkin `.feature` files, pytest-bdd, RSpec feature or request specs, Playwright + cucumber-preprocessor, Cypress + cucumber-preprocessor, Behave, Jest-cucumber, Capybara, Robot Framework, or any custom acceptance-test runner. Capture:
-- Framework name and version
-- Runner command (exact CLI)
-- Spec file locations and step-definition locations
-- Tagging / filtering conventions
-- CI integration (where/when specs run)
-- Current baseline (passing/pending/skipped counts if obtainable)
-- Which behaviors in the research topic are already covered by specs
+- Read the cited lines behind every claim you keep. Correct a wrong claim rather than dropping the finding; drop only what the code doesn't support.
+- Run `git log --oneline -15 -- <scope paths>` for history, and the spec runner only if its dependencies are already installed (never install anything).
+- Match the term rows against the label table using [references/terminology.md](references/terminology.md). This matching is yours, not a worker's: it is mechanical and it decides the handoff.
 
-If **no** outside-in harness exists, state that explicitly in the research document — do not stay silent. This signal gates planning strategy downstream.
+## Step 5: Write the document
 
-**Prior artifacts** (research/, plans/, .jeff/):
-- **researcher** (artifact-research mode): Find relevant documents and extract insights
-
-**External** (if explicitly requested):
-- **researcher** (web-research mode): External docs/resources
-
-Run agents in parallel when investigating independent areas.
-
-### 4. Synthesize Findings
-
-- Wait for ALL sub-agents to complete
-- Prioritize live codebase as primary source
-- Connect findings across components
-- Include specific file:line references
-- Document patterns and architectural decisions
-
-### 5. Generate Research Document
-
-Create: `research/YYYY-MM-DD-[topic].md` or `thoughts/shared/research/YYYY-MM-DD-[topic].md`
-
-Use the template in [templates/research-doc-template.md](templates/research-doc-template.md).
-
-Include:
-- YAML frontmatter with metadata
-- Research question
-- Summary of findings
-- Detailed component analysis with file references
-- Architecture documentation
-- Open questions
-
-### 6. GitHub Permalinks (Optional)
-
-If on main/master or pushed commit:
-```bash
-gh repo view --json owner,name
-# Create: https://github.com/{owner}/{repo}/blob/{commit}/{file}#L{line}
+Call `Skill(skill: "write-artifact")` with:
 ```
-
-### 7. Present & Follow-up
-
-- Present concise summary with key file references
-- Ask if follow-up questions
-- For follow-ups: append to same document, update frontmatter
-
-### 8. Sync to Linear
-
-If a Linear ticket was detected in the input, automatically invoke `/linear-ticket-status-sync [TICKET-ID] research-codebase` using the Skill tool to sync the research artifact and advance the ticket status.
-
-## Important Notes
-
-- Always use parallel Task agents for efficiency
-- Run fresh codebase research - don't rely solely on existing docs
-- Focus on concrete file:line references
-- Document cross-component connections
-- Each sub-agent prompt should be specific and read-only
-- Keep main agent focused on synthesis, not deep file reading
-
-## Agent Team Mode (Experimental)
-
-For complex research requiring multiple perspectives, get team mode preference using AskUserQuestion:
-- **Team mode**: This research could benefit from parallel exploration. Create an agent team?
-- Options should include: Agent Team with note about parallel WHERE/HOW/EXAMPLES exploration (Recommended), Single Session with note about simpler/lower cost
-
-Tailor the recommendation based on research complexity.
-
-**If team mode selected**, create a team with this structure:
-
+path: research/{{date}}-<ticket id lowercased, if any>-<topic-slug>.md
+template: research
+frontmatter:
+  topic: <research question>
+  tags: research, <component names>
+  status: complete
+  researcher: research-codebase
+  ticket: <id, if any>
+---BODY---
+<body from templates/research-doc-template.md>
 ```
-Lead: Research Coordinator (you)
-├─ Teammate 1: Locator — find WHERE files/components live, map directory structure
-├─ Teammate 2: Analyzer — understand HOW code works, trace data flows and dependencies
-└─ Teammate 3: Pattern Finder — find EXAMPLES of similar patterns, usage conventions
-```
+Fill the body from [templates/research-doc-template.md](templates/research-doc-template.md): every section, "None found" where empty. A reply starting `Error:` means nothing was written: fix the args and retry once. Add GitHub permalinks (`gh repo view --json owner,name`) only when the commit is pushed.
 
-**Coordination rules:**
-- All 3 teammates start simultaneously (no dependencies between them)
-- Each teammate gets the research question and project context
-- Give each teammate their specific lens (location vs analysis vs patterns)
-- Teammates should message each other when they find cross-cutting connections
-- Lead synthesizes all findings into the final research document
+## Step 6: Present and ask
 
-**Task setup:**
-1. Create 3 parallel tasks, one per teammate perspective
-2. Spawn teammates with specific prompts for their lens
-3. When all complete, synthesize findings into `research/YYYY-MM-DD-[topic].md`
-4. Cross-reference discoveries between teammates for comprehensive coverage
+Summarize in a few lines with the key file references and the Terminology observed counts. Then ask in one AskUserQuestion call:
+1. **Glossary** (only when some row's action isn't `none`): **Run /ubiquitous-language with these N rows** (recommended) / **Leave them in the doc**. With no glossary yet, the option reads **Start a glossary with /ubiquitous-language**.
+2. **Follow-up**: **Done** / **Research a follow-up** (the user names it). A follow-up runs Steps 3–4 on the narrower question and is appended under "Follow-up Research" with Edit, updating `last_updated`.
 
-**After team completes**, write the research document yourself using the template and all teammate findings.
+## Step 7: Hand off
 
-Requires: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in settings or environment.
+In this order:
+1. When chosen: `Skill(skill: "ubiquitous-language", args: "<scheme, or 'new'> — terms observed in research on <topic> (<doc path>): <rows whose action isn't none>")`.
+2. With a ticket: `Skill(skill: "linear-ticket-status-sync", args: "<id> research-codebase")`.
+
+## Guidelines
+
+1. **Live code wins.** Docs and prior research are context; where they disagree with the code, document the code and note the disagreement.
+2. **file:line for every claim**, including in the Summary.
+3. **Domain terms only.** Framework words (`handler`, `service`, `client`, `repository`) are not domain terms unless the business uses them.
+4. **One document per run.** Follow-ups append to it.
+
+## Troubleshooting
+
+- **No glossary or decisions**: every term row is `propose concept` in scheme `new`; the doc says no glossary exists. Never create `research/glossary/` here.
+- **A prior cites a file that doesn't exist**: list it under Open Questions; it settles nothing.
+- **The spec runner can't run** (dependencies missing): count scenarios by reading and label the baseline "by reading, not run".
+- **A worker over-claims** (a caller that isn't there, a category that doesn't fit): the Step 4 read catches it; fix the claim in the doc.
