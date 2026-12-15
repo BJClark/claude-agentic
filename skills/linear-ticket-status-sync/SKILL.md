@@ -28,7 +28,7 @@ I'll sync skill artifacts to a Linear ticket and advance its status.
 
 Please provide:
 1. Linear ticket identifier (e.g. ENG-1234, PLAT-56)
-2. Optionally, which skill just ran (research-codebase, create-plan, implement-plan, describe-pr, qa)
+2. Optionally, which skill just ran (research-codebase, tech-spec, create-plan, implement-plan, describe-pr, qa)
 
 Tip: /linear-ticket-status-sync ENG-1234 research-codebase
 ```
@@ -68,14 +68,15 @@ If a skill name was provided in the input, use it. Otherwise, auto-detect.
 1. `research/*-qa-*.md` — indicates `/qa` was run
 2. `prs/*_description.md` or `thoughts/shared/prs/*_description.md` — indicates `/describe-pr`
 3. `thoughts/shared/plans/*.md` or `plans/*.md` — indicates `/create-plan`
-4. `research/*.md` (excluding qa-* and ddd/) — indicates `/research-codebase`
-5. Check git for uncommitted code changes beyond docs — indicates `/implement-plan`
+4. `research/*-techspec-*.md` — indicates `/tech-spec`
+5. `research/*.md` (excluding qa-*, *-techspec-*, and ddd/) — indicates `/research-codebase`
+6. Check git for uncommitted code changes beyond docs — indicates `/implement-plan`
 
 For each match, check the file's modification date. Prefer files modified today.
 
 If multiple skills detected or none detected, get clarification using AskUserQuestion:
 - **Skill**: Which skill's output should I sync to the ticket?
-- Options should cover the detected possibilities, or if none: research-codebase, create-plan, implement-plan, describe-pr, qa
+- Options should cover the detected possibilities, or if none: research-codebase, tech-spec, create-plan, implement-plan, describe-pr, qa
 
 See [references/skill-artifact-map.md](references/skill-artifact-map.md) for the full mapping.
 
@@ -85,6 +86,7 @@ Review the ticket's existing comments (fetched in Step 1) to avoid posting dupli
 
 Look for comment patterns that indicate a previous sync:
 - Comments starting with `## Research:` — research already synced
+- Comments starting with `## Tech Spec:` — tech spec already synced
 - Comments starting with `## Plan:` — plan already synced
 - Comments starting with `## Implementation:` — implementation already synced
 - Comments starting with `## PR:` — PR already synced
@@ -110,6 +112,20 @@ Read the artifact file(s) identified in Step 2 and compose a structured comment 
 - [Finding 3]
 
 **Open questions**: [from the research doc, or "None"]
+```
+
+**For tech-spec**:
+```markdown
+## Tech Spec: [Title from the spec's first heading]
+
+**Document**: `[relative path to the spec]`
+**Decision**: `[research/decisions/<id from the spec's decision: frontmatter>.md]` ([status])
+
+**Chosen approach**: [chosen_approach, with its one-sentence pitch]
+
+**Alternatives considered**: [each rejected candidate, one line on why it lost]
+
+**Open questions**: [from the spec, with owners, or "None"]
 ```
 
 **For create-plan**:
@@ -187,6 +203,7 @@ Determine the target status from the [skill-artifact-map](references/skill-artif
 | Skill | Target Status |
 |-------|--------------|
 | research-codebase | Ready for Plan |
+| tech-spec | Ready for Plan |
 | create-plan | In Plan |
 | implement-plan | In Progress |
 | describe-pr | In Review |

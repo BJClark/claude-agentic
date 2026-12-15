@@ -6,7 +6,8 @@ This reference maps each skill to its output artifacts and the Linear status the
 
 | Skill | Artifact Locations | Target Status | Comment Template |
 |-------|-------------------|---------------|-----------------|
-| `research-codebase` | `research/YYYY-MM-DD-*.md` (not qa-*) | Ready for Plan | Research summary + key findings |
+| `research-codebase` | `research/YYYY-MM-DD-*.md` (not qa-*, not *-techspec-*) | Ready for Plan | Research summary + key findings |
+| `tech-spec` | `research/YYYY-MM-DD-techspec-*.md`, plus its decision record in `research/decisions/` | Ready for Plan | Chosen approach, decision id, alternatives, open questions |
 | `create-plan` | `thoughts/shared/plans/YYYY-MM-DD-*.md`, `plans/YYYY-MM-DD-*.md` | In Plan | Plan summary + phase list |
 | `implement-plan` | Plan file (updated checkboxes), code changes on branch | In Progress | Implementation progress + branch ref |
 | `describe-pr` | `prs/*_description.md`, `thoughts/shared/prs/*_description.md` | In Review | PR link + summary |
