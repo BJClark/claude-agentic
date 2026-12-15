@@ -1,281 +1,153 @@
 ---
 name: tech-spec
-description: "Design phase between research and planning: given a Linear ticket or PR, draft a Scoping Brief (success metric, scale, SLA, consistency, fear, existing solutions), explore 2–4 candidate approaches (including adopt-OSS candidates), pick one with the user, run /critique on the draft, and produce a durable high-level Tech Spec synced to Linear. Use after /research-codebase but before /create-plan — when the question is 'which way should we build this?'. Triggers on 'tech spec for ENG-1234', 'tech spec for PR 567', 'design doc for Y', 'compare approaches for Z', 'spec this out before we plan'."
+description: "Designs how to build a ticket before planning: drafts a Scoping Brief (success metric, scale, SLA, consistency, scariest failure, prior art), compares 2–4 genuinely different approaches (adopt-OSS included), has the user pick one, runs /critique on the draft, and writes a durable Tech Spec in research/ plus a MADR decision record for the chosen approach. Uses the project glossary's canonical names, checks candidates against accepted decision records, supersedes an older spec and its decision cleanly, lists new terms for /ubiquitous-language, and syncs the Linear ticket. Use after /research-codebase and before /create-plan, whenever the open question is which way to build something. Triggers on 'tech spec for ENG-1234', 'tech spec for PR 567', 'design doc for Y', 'compare approaches for Z', 'buy vs build for X', 'spec this out before we plan'."
 model: opus
-user-invocable: true
-allowed-tools: Read, Grep, Glob, Write, Edit, Task, AskUserQuestion, TodoWrite, Skill, Bash(git *), Bash(gh *)
-argument-hint: [linear-ticket-or-pr-number]
+allowed-tools: Read, Grep, Glob, Edit, Agent, AskUserQuestion, Skill, Bash(git branch *), Bash(git log *), Bash(git status *), Bash(gh pr view *), Bash(ls *), mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments
+argument-hint: [ticket | PR | research-doc | topic]
 ---
-
-You are operating in **Architect mode** — your role is to design interfaces and boundaries with the user.
 
 # Tech Spec
 
-Ultrathink about the design space before writing anything. A tech spec is not a plan — it is a *decision artifact*. Its job is to make the "which approach" choice visible: to surface the 2–4 real options (including "adopt something that already exists"), to state the tradeoffs in the user's terms with concrete numbers, and to record which one was chosen and why. Plans execute a choice; specs make it.
+A tech spec is a decision artifact: it puts the 2–4 real ways to build something side by side (including "adopt what already exists"), states the tradeoffs in numbers, and records which one was chosen and why. `/research-codebase` documents what exists without judging it; `/create-plan` executes a choice in phases. If you catch yourself writing phases, stop and hand off to `/create-plan`.
 
-This skill sits **between** `/research-codebase` (documents what exists, no evaluation) and `/create-plan` (phase-by-phase execution). If you find yourself picking an approach inside `/create-plan`, the tech spec is missing.
+Rules that hold for the whole run:
+- **Every spec leaves a decision record.** Step 8 writes the spec and a MADR record for the chosen approach together, linked both ways. A spec without its record gets re-litigated.
+- **Accepted decisions are settled.** A candidate that contradicts an accepted record in `research/decisions/` must say so and name the record it would supersede; never contradict one silently. A record that cites a file that doesn't exist still settles nothing beyond its own text.
+- **Use the glossary's names.** Write each concept by its `prefLabel`; a `hiddenLabel` (a word to avoid) appears only inside code spans or the Terms section. New domain nouns go in **Terms introduced/changed**, never straight into glossary files (`/ubiquitous-language` owns those).
+- **Brief, then ask.** Before every `AskUserQuestion`, write the brief in chat: each option by its full name, 1–3 sentences on what it is and its key tradeoff, with numbers (latency, services added, rows migrated, weeks, license). Option labels are short names; descriptions restate the choice so the list stands alone. Never "Approach A / B", never yes/no, never a pronoun pointing at earlier chat.
 
-**Input**: $ARGUMENTS — expected to be a Linear ticket ID (e.g. `ENG-1234`) or a PR number / URL. Research-doc paths and free-form topics are accepted as fallbacks; the skill will warn that the spec will be weaker without a ticket or PR.
+**Input**: $ARGUMENTS
 
 ## Current Context
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Open PR on branch**: !`gh pr view --json number,title,url 2>/dev/null || echo "(none)"`
-- **Recent tech specs**: !`ls -t research/*techspec*.md 2>/dev/null | head -5 || echo "(none)"`
-- **DDD artifacts**: !`ls research/ddd/ 2>/dev/null | head -10 || echo "(none)"`
+- **Branch**: !`git branch --show-current 2>/dev/null || true`
+- **Last commit**: !`git log -1 --oneline 2>/dev/null || true`
+- **Priors present**: !`ls -d research/glossary research/decisions research/ddd .jeff/glossary .jeff/decisions thoughts/shared/tickets 2>/dev/null || true`
+- **Recent tech specs**: !`ls -t research/*techspec*.md 2>/dev/null | head -5 || true`
 
 ## Initial Response
 
-1. **`$ARGUMENTS` matches Linear ticket ID** (`(?i)(ENG|PLAT|OPS|STELLAR|MEERKAT|KICKPLAN|AURA)-\d+`) → resolve via Linear MCP. Begin **Step 1**.
-2. **`$ARGUMENTS` matches PR number / URL** → resolve via `gh pr view`. Begin **Step 1**.
-3. **`$ARGUMENTS` is a research-doc path** (ends in `.md`, exists) → read it; begin Step 1 with input shape `research-doc`.
-4. **`$ARGUMENTS` is free-form prose** → warn once that a ticket/PR makes a better spec, then proceed.
-5. **`$ARGUMENTS` is empty**:
-   ```
-   I'll help you produce a Tech Spec — a durable design doc that explores 2–4 approaches (including adopt-OSS), picks one, critiques the draft, and syncs to Linear.
-
-   Please provide one of:
-     1. A Linear ticket ID:   /tech-spec ENG-1234
-     2. A PR number or URL:   /tech-spec 567
-     3. A research doc path:  /tech-spec research/2026-04-21-auth-migration.md
-     4. Free-form topic:      /tech-spec "split billing out of the monolith"   (weaker — no ticket/PR scope)
-
-   Tip: If no research doc exists yet, run `/research-codebase` first for a materially better spec.
-   ```
-   Then wait.
-
-## The Context Principle (read this every invocation)
-
-Every `AskUserQuestion` in this skill must follow the **Brief-then-Ask** pattern:
-
-1. **Brief** (prose in chat, immediately before the question):
-   - Name each option in full (no "option 1", "the first one", "that approach").
-   - 1–3 sentences per option: *what it is*, *the key tradeoff*, *concrete numbers where relevant* (latency, LOC, migration rows, new services, weeks of effort, license type).
-   - State shared assumptions once at the top.
-2. **Ask** (`AskUserQuestion`):
-   - Option `label` is the short name.
-   - Option `description` restates the choice on one line — not just the label — so the user can decide from the option list alone.
-
-**Anti-patterns to avoid**: "Approach A / Approach B / Approach C"; "Yes / No / Maybe"; pronouns referring to earlier chat; asking before briefing.
-
-## Process Steps
-
-The skill is heavy on subagent work to keep the main session focused on synthesis and decisions. Steps 1–3 and 4 spawn subagents; Steps 5–9 are main-session synthesis + user-facing decisions.
-
-### Step 1: Resolve input & fetch context
-
-Spawn the **input-resolver** subagent (`Task` tool). Prompt per [references/input-resolution.md](references/input-resolution.md). It returns the resolved bundle: `{ source, ticket_id, pr_number, problem_text, scope_signals, prior_art, warnings }`.
-
-Surface the bundle's warnings in chat. If `warnings` contains "PR is merged" or "scope disagrees with ticket", pause and confirm via Brief-then-Ask before continuing.
-
-If a prior tech spec on the same topic exists (`prior_art.prior_tech_specs` non-empty), read it fully. Note whether the new work supersedes or amends it — you'll act on this at Step 8.
-
-**Record the `ticket_id`** even if the primary input was a PR — Linear sync at Step 9 depends on it.
-
-### Step 1.5: Complexity triage (right-size the spec)
-
-Not every ticket deserves the full heavy flow. Classify into **Light / Standard / Heavy** per [references/complexity-triage.md](references/complexity-triage.md), which carries the auto-classification signals and the per-size behavior table for Steps 2 / 4 / 5 / 6 / 7 / 8.
-
-1. Run the auto-classifier against the Step 1 bundle — returns `auto_size` ∈ {light, standard, heavy}.
-2. Brief-then-Ask to confirm or override:
-   - **Brief** (prose): state the auto-size and the top 2–3 signals that drove it (e.g. *"Heavy — labels include `migration`, body mentions 'extract billing service', files span 3 packages"*). Then list what each size costs and produces (2–3 user turns / 5–7 / 10–15; 1-page spec / standard template / full template).
-   - **Ask**: options are the three sizes + a `skip-spec` option (only for Light — hand off to `/create-plan` directly). See `complexity-triage.md` for exact option phrasing.
-3. Record the chosen size in memory for the remaining steps. All downstream steps check this size before running subagents / questions.
-4. Write `complexity`, `complexity_auto`, `complexity_overridden_by` into the artifact frontmatter at Step 8.
-
-**Guardrail**: if a Light or Standard run starts ballooning (> 2 extra Brief-then-Ask turns beyond budget), stop and offer an upgrade via Brief-then-Ask. Mis-sized specs should be re-sized, not ground through.
-
-### Step 2: Draft the Scoping Brief (subagent)
-
-**Size-gated** per `references/complexity-triage.md`:
-
-- **Light**: skip the subagent. Ask the user directly in a single Brief-then-Ask for three answers: *success metric* (A1), *scariest failure mode* (A7), *definition of done* (A10). Proceed to Step 4.
-- **Standard**: spawn the subagent but scope to Sets A + C (skip Set B / Beck questions unless the problem clearly benefits). Target 6–8 answers.
-- **Heavy**: full flow per below.
-
-Spawn the **scoping-brief** subagent with the Step 1 bundle plus [references/framing-questions.md](references/framing-questions.md). Its prompt:
-
+With an argument, start Step 1. With none, reply:
 ```
-Task: using the input bundle, draft a Scoping Brief answering the Set A (engineering), Set B (Beck / learning posture), and Set C (buy-vs-build / prior art) questions in references/framing-questions.md.
+I'll produce a Tech Spec: 2–4 approaches compared (adopt-OSS included), one chosen with you, critiqued, written to research/ with a decision record, and synced to Linear.
 
-You do NOT need to answer all 25 questions literally. Instead:
-1. Triage per the rubric in framing-questions.md — which questions are load-bearing for THIS problem?
-2. For each load-bearing question, draft an answer from the input bundle's problem_text, scope_signals, and prior_art. Mark confidence (high / med / low).
-3. For each question you cannot answer, mark it as a GAP — with a one-line note explaining why the answer matters for the design.
-4. For low-relevance questions, pre-fill a sensible default and flag if-wrong.
+Give me one of:
+  /tech-spec ENG-1234                          a Linear ticket (best)
+  /tech-spec 567                               a PR number or URL
+  /tech-spec research/2026-04-21-auth.md       a research doc
+  /tech-spec "split billing out of the monolith"   a topic (weaker: no ticket scope)
 
-Return the brief in the structure given at the bottom of framing-questions.md.
-
-Be compact. Each answer ≤ 2 sentences. Use numbers where possible.
+No research doc yet? /research-codebase first makes a materially better spec.
 ```
+Then wait.
 
-### Step 3: Confirm scoping with the user (Brief-then-Ask)
+## Step 1: Resolve the input and load priors
 
-Present the Scoping Brief in chat as the Brief. Then `AskUserQuestion`:
+Do this yourself; it's a few reads and every later step depends on it. Follow [references/input-resolution.md](references/input-resolution.md) for each input shape. In short: a ticket id → `thoughts/shared/tickets/<ID>*.md` if present, else `mcp__claude_ai_Linear__get_issue` and `mcp__claude_ai_Linear__list_comments`; a PR → `gh pr view <n> --json number,title,body,state,headRefName,files,labels`; then the ticket's research doc at `research/*-<ticket id lowercased>-*.md`, read in full. Keep `ticket_id` even when the input was a PR; Step 9 needs it.
 
-- Options:
-  - `brief-is-correct` → "Confirm the brief; fill gaps with the defaults the subagent suggested"
-  - `fill-gaps` → "I'll answer the GAP questions now" — then run a follow-up `AskUserQuestion` per gap (each gap gets its own Brief-then-Ask with the question's rationale inline)
-  - `correct-drafts` → "Some drafted answers are wrong — I'll correct them"
-  - `problem-is-different` → "Your framing missed the real problem — start over with my input"
-  - `pause` → "I need to come back with more input"
+Then load priors, skipping missing files silently and never creating them:
+- **Glossary**: `research/glossary/index.yml`, then each scheme it lists; else `.jeff/glossary/`. Build a label table: prefLabel, altLabel, hiddenLabel → concept id.
+- **Decisions**: frontmatter (`id`, `title`, `status`, `affects`) of `research/decisions/*.md`, else `.jeff/decisions/`. Read in full the accepted ones whose `affects` or title touch this problem. New records go in whichever folder holds them (default `research/decisions/`).
+- **DDD**: `research/ddd/06-canvases.md` and `03-sub-domains.md`, if present: bounded contexts and their terms.
+- **Prior specs**: `research/*techspec*.md` on the same topic, and the `decision:` id in each one's frontmatter.
 
-Iterate until approved. **Do not proceed with an unapproved frame** — a wrong frame compounds into a wrong spec.
+Brief the user: input source, research doc found or not, priors found (schemes, decision count, the accepted decisions that bear on this), and warnings (PR merged or closed, ticket and PR disagree in scope, a research doc whose Terminology section predates the glossary). If a prior spec covers this topic, ask now: **supersede** it (this replaces its approach), **amend** it (this adds to it; it stays approved), or **new scope** (unrelated after all). Record the answer for Step 8.
 
-Persist the final scoping answers; they go into the artifact's `Scoping` section at Step 8.
+## Step 2: Size the spec
 
-### Step 4: Generate candidate approaches (parallel subagents)
+Classify Light / Standard / Heavy with the signals in [references/complexity-triage.md](references/complexity-triage.md), then brief the top 2–3 signals and what each size costs (user turns, sections) and ask: the three sizes, plus *skip the spec and go to /create-plan* when Light. The size gates Steps 3–8 as that file's table says. If a Light or Standard run needs more than two extra questions beyond its budget, stop and offer an upgrade rather than grinding on.
 
-**Size-gated** per `references/complexity-triage.md`:
+## Step 3: Scoping brief
 
-- **Light**: 1 approach. **Skip all subagents.** Sketch the approach inline from user input + Step 1 bundle. If you can't sketch a clear approach in 2 sentences, stop and offer an upgrade to Standard.
-- **Standard**: 2 approaches. Spawn **researcher** (code-investigation mode) only. Run the **OSS web search** only if the problem category matches a known primitive (queue, cache, search, workflow engine, feature flag, CDC, auth, scheduler, job runner, pub/sub, rate limiter, secrets). Otherwise skip it.
-- **Heavy**: 2–4 approaches. Spawn all subagents in parallel (below).
+- **Light**: no agent. Ask the user directly, in one brief-then-ask, for the success metric, the scariest failure mode, and the definition of done.
+- **Standard / Heavy**: spawn one `Agent` (general-purpose, `sonnet`) with the ticket text, research doc path, the accepted decisions you loaded (id and one line each), and the questions in [references/framing-questions.md](references/framing-questions.md) (Standard: Sets A and C; Heavy: A, B, and C). It triages which questions are load-bearing, drafts each answer in at most two sentences with confidence high/med/low, marks the rest GAP with why it matters, and returns the brief in that file's output shape. It answers from the material only; it doesn't design.
 
-Subagents available (prompts in [references/candidate-generation.md](references/candidate-generation.md)):
+Present the brief and ask: *brief is correct* (fill gaps with the drafted defaults) / *answer the gaps now* (one brief-then-ask per gap) / *some drafts are wrong* / *the real problem is different* (restart Step 3) / *pause*. Don't continue on an unapproved frame: a wrong frame compounds into a wrong spec.
 
-- **researcher** (code-investigation mode) — prior solutions to analogous problems in this repo (patterns/examples).
-- **researcher** (artifact-research mode) — prior research/specs/DDD artifacts bearing on this area.
-- **researcher** (web-research mode, prior art / OSS) — always on for Heavy; conditional on category-match for Standard; skipped for Light. Produces adopt/fork/build-inspired candidates from OSS & SaaS landscape.
-- **researcher** (web-research mode, pattern) — only if a named industry pattern applies (event sourcing, CQRS, SAGA, CDC, strangler fig, outbox, etc.).
+## Step 4: Generate candidates
 
-Synthesize into **2–4 genuinely different candidates**, each with: name, 1-paragraph sketch, key tradeoff, effort (S/M/L/XL), risks, reversibility. Adopt-OSS candidates must include: license, scale evidence, custom delta, gotchas. See candidate-generation.md synthesis checklist.
+Light: one approach, sketched inline; if it doesn't fit in two sentences, offer an upgrade to Standard. Standard and Heavy: send the `Agent` calls from [references/candidate-generation.md](references/candidate-generation.md) in **one message** so they run in parallel (Standard: code-investigation, plus OSS search when the problem category is a known primitive; Heavy: all of them, at most four). Each brief there names its agent type, model, and return shape.
 
-If you can only produce one candidate, stop — either the problem is trivially constrained (spec one approach well) or the design space isn't understood yet (loop back to Step 3).
+Merge their returns yourself:
+- Read the cited lines behind any finding a candidate depends on; workers over-claim.
+- Write 2–4 **genuinely different** candidates (three variants of one idea are one idea): name, one-paragraph sketch, key tradeoff, effort (S/M/L/XL or weeks), risks, reversibility. Adopt-OSS candidates add license, scale evidence, and custom delta.
+- Check each against the accepted decisions from Step 1. A candidate that contradicts one says *"supersedes <id>"* in its key tradeoff, so the user picks it knowingly.
+- Run the synthesis checklist at the end of candidate-generation.md. If only one candidate survives, either spec it well and record the losers in one line each, or go back to Step 3 if the design space isn't understood.
 
-### Step 5: Pick an approach (Brief-then-Ask)
+## Step 5: Pick an approach
 
-Present the candidate list in prose as the Brief (each candidate fully fleshed out — name, sketch, key tradeoff, effort, risks, reversibility, and for adopt candidates: license + custom delta).
+Brief every candidate in full, then ask with one option per candidate (label = name, description = tradeoff + effort) plus:
+- **Combine**: ask which elements of which candidates, then restate the combined candidate as a new one with its own tradeoff and confirm it.
+- **Need more info**: ask what's missing; get it (a targeted `Agent` or a question) and re-ask.
+- **More options**: back to Step 4 with what the user disliked added to the briefs.
 
-`AskUserQuestion`:
-- One option per candidate — `label` is the short name, `description` restates the tradeoff and effort in one line.
-- Plus:
-  - `combine` → "Mix elements from multiple approaches (I'll ask which)"
-  - `need-more-info` → "Not enough info yet — I'll name what I need"
-  - `more-options` → "None of these — generate more candidates"
+If the user says "just pick one", brief your pick with a two-sentence rationale once; if they still defer, choose it and set `chosen_by: claude`.
 
-Handle `combine` / `need-more-info` / `more-options` per Step 4 of the prior spec version (named fork-up questions via Brief-then-Ask, or loop back to Step 4).
+## Step 6: High-level design
 
-### Step 6: High-level design of the chosen approach
+Decide what goes in with one question: **what's the penalty for being wrong?** Spec what is expensive to reverse (language, storage, public interface, consistency model, tenancy, sync vs async); leave what's cheap to change (a button, a log level, a helper name) to the plan. If guessing wrong costs hours, omit it; weeks, spec it. State goals as **impact, not implementation**: "minimize deploy outages", not "add Kubernetes".
 
-**Decide what belongs here with one question: "what's the penalty for being wrong?"** Spec the decisions that are *expensive to reverse* — language, storage backend, public interface, consistency model, tenancy, sync-vs-async — because those are the ones a reader needs to weigh now. *Omit* what's cheap to change later (a "load more" button, a log level, an internal helper name): specifying it adds noise and creates the illusion the design is finished. Over-specification defeats the purpose of a design doc. When unsure whether a sub-decision earns a spot, ask: *if we guess wrong, is the fix hours or weeks?* Hours → leave it to the plan. Weeks → spec it.
+Outline level, not phase level:
+- **Scenario walkthrough** (not Light): 1–3 sentences or steps showing one real request moving through the new design.
+- **Components**: added, changed, or deleted, one line each, named by glossary prefLabels. Flag each domain noun that isn't in the label table (or appears only as a hiddenLabel) as a row for **Terms introduced/changed**; see [references/records.md](references/records.md).
+- **Data** (shape of new entities and migrations, not SQL), **Interfaces** (named endpoints, events, commands), **Dependencies** (detail only the hard-to-swap ones), **Rollout shape** (one sentence).
+- **Diagram**: a Mermaid block when flow isn't obvious from prose (optional for Standard, encouraged for Heavy).
+- **Open questions**: each with an owner and a forcing function ("before Phase 2", "by 2026-05-01").
+- **Operability and risk** (Heavy only): security, privacy, monitoring/alerting, logging; include only the dimensions where ignoring them would be costly.
 
-State **goals as impact, not implementation.** "Minimize outages from deploys" is a goal; "Add Kubernetes" is a tactic masquerading as one. If the scoping success metric reads like a tech choice, restate it as the outcome that choice is supposed to buy. The chosen approach is *how*; the goal is *what for*.
+Settle each costly sub-decision (data store, sync vs async, library) with a brief-then-ask.
 
-Sketch — outline level, not phase level:
+## Step 7: Critique
 
-- **Scenario walkthrough**: 1–3 sentences (or numbered steps) painting how the completed system behaves for a real request/user — the path through the new components, end to end. A reader should be able to picture it working before reading the component list. *Skip for Light.*
-- **Components**: added/changed/deleted, 1 line each.
-- **Data**: new entities/tables, schema shifts, migration *shape* (not SQL).
-- **Interfaces**: API/event/CLI surface, named endpoints only.
-- **Dependencies**: new libs/services/infra, version constraints if they matter. Detail the *hard-to-swap* ones (storage, language, core service); don't sweat the easily-replaced.
-- **Diagram** (when data flow or component relationships aren't obvious from prose): use a **Mermaid** block (`flowchart`, `sequenceDiagram`, or `erDiagram`) so it lives in the markdown, diffs in review, and any reader can edit it. Prefer text-based diagrams over pasted images. Optional for Standard, encouraged for Heavy.
-- **Rollout shape**: dark-launch / flagged / big-bang / shadow-writes / incremental. One sentence.
-- **Open questions**: each with **owner** and **forcing function** (e.g. "before Phase 2", "by 2026-05-01").
+Light: skip. Standard: ask (default *run* when ≥ 2 candidates carried a real tradeoff). Heavy: run unless the user opts out. Follow [references/critique-integration.md](references/critique-integration.md): pass the whole draft as inline text to `Skill(skill: "critique", args: "<draft>")`, sort findings into Blockers / Material / Polish, brief them, and ask *address all* / *blockers only* / *write as-is* / *re-pick the approach*. A second pass that still returns blockers goes to the user; never loop.
 
-For each significant sub-decision (data store, sync vs async, library choice, tenancy), use Brief-then-Ask `AskUserQuestion`.
+## Step 8: Write the spec and its decision record
 
-**Operability & risk (Heavy specs only — gated by the penalty rule above).** For a Heavy spec, run a quick prompt over four operability dimensions and add a short section for any that are load-bearing. Skip silently any that don't apply — the rule is *include where the penalty for ignoring it is high*, not *fill in all four*:
+The order matters, because each write needs the previous one's path or id. Exact args are in [references/records.md](references/records.md).
 
-- **Security**: where does untrusted/malicious data enter? What's the trust boundary and attack surface this design adds?
-- **Privacy**: does it handle sensitive data? Retention, access control, encryption, and which existing policy it complies with.
-- **Monitoring/alerting**: *"if this goes down, how do we find out?"* — how the SLO is measured in production and what triggers an alert.
-- **Logging**: which critical events get logged, at what level, and what sensitive fields are excluded.
+1. **Fix the paths.** Spec: `research/YYYY-MM-DD-techspec-<slug>.md`. Decision: `research/decisions/YYYY-MM-DD-<slug>.md` (or `.jeff/decisions/` if that's where records live); its id is the file name without `.md`.
+2. **Status.** `approved` when the user picked the approach in Step 5 and Step 7 resolved cleanly, else `draft`. The decision's status follows it: `approved` → `accepted`, `draft` → `proposed`.
+3. **Write the spec** with `Skill(skill: "write-artifact")`, `template: generic`, body from [templates/tech-spec-template.md](templates/tech-spec-template.md) scaled to the size, frontmatter including `kind: tech-spec` and `decision: <the id from step 1>`.
+4. **Write the decision** with `template: decision`: Considered Options = every candidate, Decision Outcome = the chosen one and why, `source:` = the spec path, `affects:` = the concept ids the choice touches (omit when none), `supersedes: [<old decision id>]` when superseding.
+5. Any reply starting `Error:` means nothing was written: fix the cause and retry once; if it fails again, stop and show the error. After a decision error, don't leave the spec pointing at a missing id: retry, or set the spec's `decision:` to `null` and say so.
+6. **Supersede** (Step 1 answer): in the old spec's frontmatter set `status: superseded` and `superseded_by: <new spec path>`, and add a one-line "Superseded by" note under its title; in the old decision change only the `status:` line to `superseded`. **Amend**: set `amends: <old spec path>` in the new spec; touch nothing else.
 
-For Standard and Light specs, skip this block. (Complexity-triage's per-size table records this.)
+The spec must stand alone: a reader in three months understands the decision without this chat.
 
-### Step 7: Self-critique
+## Step 9: Handoff and Linear sync
 
-**Size-gated**:
+Brief: the spec path, the decision id, the chosen approach in one line, its top two tradeoffs, and the critique outcome. Ask:
+- **Plan it now**: `Skill(skill: "create-plan", args: "<spec path>")`.
+- **Revise the spec**: the user names what to change; amend, re-run Step 8's writes for whatever changed, re-ask.
+- **Stop here**.
 
-- **Light**: skipped. (User can still invoke `/critique` manually if they want it.) Jump to Step 8.
-- **Standard**: optional. Brief-then-Ask — default *run* if the spec has ≥ 2 approaches with a real design tradeoff; default *skip* if the spec is one approach with minor sub-decisions.
-- **Heavy**: mandatory unless the user explicitly opts out.
+When the Terms section has rows whose action isn't `none`, add a multi-select option **Send terms to /ubiquitous-language** (recommended) and, if chosen, call it with the rows as shown in records.md.
 
-When running, invoke `/critique` on the in-memory draft spec via the `Skill` tool. Follow [references/critique-integration.md](references/critique-integration.md):
+**Linear sync** when `ticket_id` is set, whatever the user chose above: `Skill(skill: "linear-ticket-status-sync", args: "<TICKET> tech-spec")`, then `Edit` the spec's `linear_synced:` line to today's date. Skip it only if the user explicitly says not to, and record why in that line (`linear_synced: "skipped: <reason>"`). No ticket: skip silently.
 
-1. Compose the full draft (Problem, Scope, Scoping answers, Candidates, Chosen, High-level design, Open questions) as a string.
-2. `Skill(skill: "critique", args: "<draft>")`.
-3. Parse findings into **Blockers / Material / Polish**.
-4. Brief-then-Ask per critique-integration.md. Options: `address-all`, `address-blockers-only`, `skip-critique`, `rewind-to-step-4`.
-5. Apply accepted findings, loop-guarded: a second critique that still returns blockers surfaces to the user — never infinite-loop.
-6. Record `critique_run`, `critique_findings`, `critique_resolution` in frontmatter for Step 8.
+## Example
 
-Skip critique only if the user explicitly opts out OR the spec is trivially small (<2 candidates, 1-paragraph design).
-
-### Step 8: Write the Tech Spec artifact
-
-Path: `research/YYYY-MM-DD-techspec-<slug>.md` (durable — tech specs are kept for months/years).
-
-Use [templates/tech-spec-template.md](templates/tech-spec-template.md), **size-scaled**:
-
-- **Light**: 1-page spec. Sections: Problem / Chosen approach / Open questions / Handoff. Drop Scoping Brief long form, Candidates-considered, Critique resolution.
-- **Standard**: full template except the Beck (Set B) section collapses to the 1–2 entries actually answered.
-- **Heavy**: full template.
-
-Always include frontmatter: `complexity`, `complexity_auto`, `complexity_overridden_by`.
-
-The artifact must stand alone — a reader 3 months from now should understand the decision without chat history.
-
-**Status**: `approved` if user confirmed at Step 5 and Step 7 resolved cleanly; `draft` if either is still iterating.
-
-**Prior spec handling**:
-- If Step 1 identified a prior spec and this one replaces it: edit the old spec's frontmatter (`status: superseded`, `superseded_by: <new-path>`) and add a one-line `Superseded by` note at its top.
-- If this one amends a prior spec: link from this spec's frontmatter (`amends: <old-path>`) and leave the old one approved.
-
-Write all work via the `Write-artifact` skill or direct `Write`. Only `Edit` the template file paths, never the artifact after the fact without updating `status` or `version`.
-
-### Step 9: Handoff + Linear sync (mandatory when ticket detected)
-
-1. Show the artifact path and a one-paragraph summary: chosen approach + top 2 tradeoffs + critique resolution.
-2. Brief-then-Ask:
-   - **Brief**: "The Tech Spec is at `<path>`. Chosen approach: **<name>** — <one line>. Next step is usually `/create-plan` to turn this into phased execution."
-   - Options:
-     - `invoke-create-plan` → "Invoke /create-plan now using this tech spec path"
-     - `iterate` → "Revise the spec — I'll tell you what to change"
-     - `stop-here` → "Stop; the spec is enough for now"
-3. On `invoke-create-plan`: call `Skill(skill: "create-plan", args: "<spec-path>")`.
-4. On `iterate`: amend and re-present.
-5. On `stop-here`: proceed to Linear sync.
-
-**Linear sync (mandatory if `ticket_id` is set)**:
-
-Invoke `Skill(skill: "linear-ticket-status-sync", args: "<TICKET> tech-spec")`. This:
-- Attaches the tech spec artifact to the Linear ticket.
-- Advances the ticket status per the skill's workflow (typically from "Ready for Research" → "Ready for Plan" or the equivalent column).
-- Posts a comment linking the spec.
-
-Do NOT skip this when a ticket is present, even if the user chose `stop-here` or `iterate`. The sync reflects the decision the spec records. If the user wants to skip sync, they must say so explicitly — ask via Brief-then-Ask:
-- Brief: "Ready to sync to Linear ticket `<TICKET>`? This attaches `<spec-path>` and advances status."
-- Options: `sync-now` (default), `sync-later-manually`, `do-not-sync-reason-required` (followup: why?).
-
-If no ticket was detected, skip sync silently.
+`/tech-spec ENG-2310` in a repo with `research/glossary/billing.yml` (Purchase Request, hidden label "order") and an accepted decision `2026-11-30-approval-state-on-purchase-request`:
+- Step 1 finds `research/2026-12-12-eng-2310-purchase-request-approval.md`, loads the billing scheme and three decisions, and warns that the research doc's terms predate the glossary.
+- Step 4 offers "Second approval on the Purchase Request state machine" and "Separate Approval Service (supersedes 2026-11-30-approval-state-on-purchase-request)". The user picks the first.
+- Step 8 writes `research/2026-12-13-techspec-two-reviewer-approval.md` (`decision: 2026-12-13-two-reviewer-approval`, `status: approved`) and `research/decisions/2026-12-13-two-reviewer-approval.md` (`status: accepted`, `affects: [billing/purchase-request]`, `source:` the spec). The Terms section lists `Reviewer → new in billing — propose concept`.
+- Step 9 offers create-plan and the glossary handoff, then syncs ENG-2310.
 
 ## Guidelines
 
-1. **Specs make decisions; plans execute them.** If you produce a phase list, stop and hand off to `/create-plan`.
-2. **2–4 approaches, genuinely different.** Adopt-OSS must be on the slate when it's viable. Three variations of the same idea is one idea.
-3. **Brief-then-Ask is non-negotiable.** See the Context Principle — every question carries substance.
-4. **High-level outline, not implementation.** No code, no SQL, no function signatures. Named components and interfaces only.
-5. **Tradeoffs are concrete.** "+2 services, +1 on-call rotation, +8 weeks" beats "more complex". Numbers wherever possible.
-6. **Every open question has owner + forcing function.** Unowned, unbounded open questions rot.
-7. **Buy-vs-build is explicit, not implied.** Step 4 always runs the prior-art / OSS search. If you end up building, the spec records *what OSS/SaaS was considered and why it lost*.
-8. **Critique is mandatory.** Step 7 runs `/critique` unless user explicitly skips. Findings and their resolution are recorded in frontmatter so reviewers see the spec was examined.
-9. **Durable location.** `research/` — tech specs are referenced months later. Never `thoughts/shared/`.
-10. **Linear sync is the default, not a follow-up.** Step 9 runs `/linear-ticket-status-sync` unless the user explicitly opts out with a reason. A tech spec without a synced ticket tends to get forgotten.
-11. **Subagents do the heavy work.** Input resolution, scoping draft, candidate generation, critique — all delegated. The main session synthesizes and talks to the user.
-12. **"What's the penalty for being wrong?" decides what's in the spec.** Costly-to-reverse decisions earn a spot; hours-to-fix details don't. Over-specifying a design doc is as much a failure as under-specifying it — it hides the load-bearing choices in noise.
-13. **Goals are impact, not implementation.** "Minimize deploy outages" not "Add Kubernetes." A goal that names a technology is a chosen tactic with the *why* missing — restate it as the outcome.
-14. **Show the system working.** A scenario walkthrough and a Mermaid diagram (where flow isn't obvious) let a reader picture the design before auditing it. Text-based diagrams over images — they diff in review.
-15. **Operability is part of the design, sized to the risk.** Heavy specs prompt over security / privacy / monitoring / logging and include whichever the penalty rule flags. Don't bolt all four onto every spec.
+1. **Specs decide; plans execute.** No phase lists, no code, no SQL, no function signatures.
+2. **Buy vs build is explicit.** When OSS search ran, the spec records what was considered and why it lost.
+3. **Tradeoffs are concrete.** "+2 services, +1 on-call rotation, +8 weeks" beats "more complex".
+4. **Every open question has an owner and a forcing function.** Unowned questions rot.
+5. **Durable location.** Specs and decisions live in `research/` and are read months later; never `thoughts/shared/` or a temp folder.
+6. **Workers gather; you decide.** Subagents draft the scoping brief and collect candidate evidence. Talking to the user, checking decisions, and naming things stay in the main session.
+7. **Operability is sized to risk.** Heavy specs get the operability prompt; don't bolt all four dimensions onto every spec.
 
 ## Troubleshooting
 
-- **User says "just pick one" at Step 5** → Brief-then-Ask once with your pick + two-sentence rationale. If they still want you to choose, record `chosen_by: claude` in frontmatter.
-- **Only one approach is viable** → proceed with one; record rejected candidates in "Alternatives considered" with one-sentence rationale each.
-- **User changes framing mid-spec** → stop, rerun Steps 2–3, regenerate candidates. Patching old candidates against a new frame produces incoherent specs.
-- **`/critique` returns blockers after a second pass** → stop auto-applying; Brief-then-Ask options: *deviate from principle (document it)*, *rewind further*, *accept as known tech debt*.
-- **PR is merged** → treat as retrospective context, not target. Confirm direction with user before proceeding.
-- **Prior spec is approved but new work contradicts it** → Brief-then-Ask: *supersede old spec / amend old spec / treat as new scope*.
-- **Linear MCP fails on fetch** → fall back to asking the user to paste the ticket body; still record `ticket_id` in frontmatter so Step 9 sync still runs.
+- **The user changes the framing mid-spec**: stop, redo Step 3, regenerate candidates. Patching old candidates against a new frame produces an incoherent spec.
+- **The chosen approach contradicts an accepted decision**: confirm with a brief-then-ask (*supersede that decision* / *re-pick* / *record as a known deviation*). Superseding adds its id to the new record's `supersedes`.
+- **Critique still returns blockers after a second pass**: ask *deviate and document it* / *rewind further* / *accept as known tech debt*.
+- **The PR is merged**: treat it as context, not the target, and confirm direction.
+- **The research doc's Terminology rows disagree with the glossary**: the glossary wins; note the stale rows in the Terms section as `reconcile`.
+- **Linear fetch fails**: ask the user to paste the ticket; keep `ticket_id` so Step 9 still syncs.

@@ -1,8 +1,25 @@
 # Candidate approach generation — subagent prompts
 
-Referenced from `SKILL.md` Step 3. Use these prompts verbatim (with placeholders filled) when spawning `Task` subagents to surface candidate approaches.
+Referenced from `SKILL.md` Step 4. Fill the placeholders and send the briefs as `Agent` calls in one message so they run in parallel; at most four. Every brief also gets the problem statement, the research doc path, and the accepted decisions loaded in Step 1 (id + one line each), so workers can flag evidence that conflicts with them.
 
-## researcher (code-investigation mode)
+| Brief | Agent type | Model | Runs for |
+|---|---|---|---|
+| Analogous code | researcher (code-investigation) | sonnet | Standard, Heavy |
+| Prior artifacts | researcher (artifact-research) | haiku | Heavy |
+| OSS / prior art | researcher (web-research) | sonnet | Heavy; Standard when the problem category is a known primitive (queue, cache, search, workflow or approval engine, feature flags, CDC, auth, scheduler, job runner, pub/sub, rate limiter, secrets) |
+| Named pattern | researcher (web-research) | haiku | Heavy, only when a named industry pattern applies |
+
+Workers have no shell and can't ask the user. Read the lines they cite before a candidate depends on them.
+
+## Contents
+
+1. Analogous code: researcher (code-investigation), sonnet
+2. Prior artifacts: researcher (artifact-research), haiku
+3. Named pattern: researcher (web-research), haiku, conditional
+4. OSS / prior art: researcher (web-research), sonnet
+5. Synthesis checklist
+
+## Analogous code: researcher (code-investigation), sonnet
 
 ```
 Mode: code-investigation
@@ -21,14 +38,17 @@ What to do:
 Do NOT propose a design. Just surface prior art with file:line evidence.
 ```
 
-## researcher (artifact-research mode)
+## Prior artifacts: researcher (artifact-research), haiku
 
 ```
 Mode: artifact-research
 Task: mine research/, plans/, and .jeff/ for prior decisions adjacent to "<problem statement>".
 
+Already loaded (don't re-report): <decision ids>. Glossary schemes: <scheme names>.
+
 Look for:
-- Prior tech specs on the same or overlapping topics (especially `research/*techspec*.md`).
+- Prior tech specs on the same or overlapping topics (`research/*techspec*.md`) and the `decision:` id each one names.
+- Decision records in `research/decisions/` (or `.jeff/decisions/`) beyond the ones listed above, including `rejected` ones: a rejected option is worth knowing before it reappears as a candidate.
 - DDD artifacts that name bounded contexts / aggregates this problem lives in.
 - Plans that previously touched this area — even if abandoned.
 - OPPORTUNITIES.md / HYPOTHESES.md entries referencing this area.
@@ -38,7 +58,7 @@ For each relevant artifact, return: path, date, one-line relevance, and the spec
 Do NOT synthesize. Just collect and cite.
 ```
 
-## researcher (web-research mode, pattern) — conditional
+## Named pattern: researcher (web-research), haiku, conditional
 
 Only spawn this if the problem has a recognizable industry pattern (event sourcing, CQRS, SAGA, strangler fig, CDC, outbox, feature flagging, blue-green deploy, ship-of-theseus migration, etc.).
 
@@ -55,9 +75,9 @@ For each source, return: URL, author, one-paragraph summary of what it says, and
 Skip vendor marketing, intro-level blog posts that only describe the pattern abstractly, and AI-generated content farms.
 ```
 
-## researcher (web-research mode, prior art / OSS) — ALWAYS RUN
+## OSS / prior art: researcher (web-research), sonnet
 
-This one runs every spec. Its job is to surface "someone already built this" candidates so **adopt-don't-build** becomes a first-class candidate on the slate, not an afterthought.
+Runs for every Heavy spec, and for Standard when the problem category is a known primitive (table above). Its job is to surface "someone already built this" candidates so **adopt-don't-build** becomes a first-class candidate on the slate, not an afterthought.
 
 ```
 Task: for the problem "<problem statement, ideally one sentence>", find existing OSS projects and SaaS products that solve it, plus 2-3 engineering blog posts from companies that shipped a solution at comparable scale.
@@ -70,7 +90,7 @@ Inputs:
 
 Searches to run:
 1. Exact-quote search of the one-sentence problem statement.
-2. "<category> OSS comparison 2025" / "<category> vs <category>" to surface landscape posts.
+2. "<category> OSS comparison <current year>" / "<category> vs <category>" to surface landscape posts.
 3. site:news.ycombinator.com "<category>" — postmortem / architecture threads.
 4. site:github.com/topics "<category>" — top-starred repos.
 5. "how <well-known company> built <category>" — engineering blog patterns from Stripe, Notion, Airbnb, Shopify, GitHub, Cloudflare, Figma, Linear, Discord, Uber, etc.

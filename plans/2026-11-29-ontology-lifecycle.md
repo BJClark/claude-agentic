@@ -191,6 +191,7 @@ vertical
   - Step 1 (`:66-74`) and `references/candidate-generation.md:24-39`: load the glossary.
   - Components (`:169`): flag new nouns.
   - Step 8 (`:207-227`): emit a MADR decision for the chosen approach (Considered Options = candidate approaches), and set the spec's frontmatter `decision:` to its id. Add "Terms introduced/changed" (`templates/tech-spec-template.md:115`).
+  - Done 2026-12-15: priors loaded inline in Step 1 (supersede/amend question moved there), candidates checked against accepted decisions, spec and decision written through write-artifact and linked both ways, old decision superseded with the old spec, Terms rows offered to `/ubiquitous-language`; linear-ticket-status-sync gained a `tech-spec` stage (see `research/2026-12-12-skill-builder-tech-spec.md`).
 - **create-plan**: load the glossary (`:56`). Add a Decision ID column to the Technical Decisions table (`templates/plan-template.md:17-20`). Durable choices are emitted as decisions; ephemeral ones stay table-only.
 
 ### Success Criteria

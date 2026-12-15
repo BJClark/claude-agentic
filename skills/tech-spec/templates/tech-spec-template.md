@@ -1,28 +1,17 @@
----
-topic: <short-slug>
-date: YYYY-MM-DD
-owner: <name / handle of the author>
-status: draft  # draft | approved | superseded
-chosen_approach: <name>
-chosen_by: user  # user | claude  (only "claude" if user said "just pick one")
-ticket: <ID or null>
-pr: <number or null>
-research_doc: <path or null>
-supersedes: <prior spec path or null>
-superseded_by: <null until replaced>
-amends: <prior spec path or null>
-complexity: standard  # light | standard | heavy
-complexity_auto: standard
-complexity_overridden_by: null  # user | claude | null
-critique_run: <ISO timestamp or null>
-critique_findings: { blockers: 0, material: 0, polish: 0 }
-critique_resolution: <one-line summary or null>
-linear_synced: <ISO timestamp or null>
----
+<!--
+Frontmatter is passed to write-artifact (template: generic), which injects date, last_updated,
+git_commit, branch, and repository. Keys and an example are in references/records.md:
+kind: tech-spec, topic, status (draft | approved | superseded), decision (the decision record id),
+chosen_approach, chosen_by (user | claude), ticket, pr, research_doc, supersedes, superseded_by,
+amends, complexity, complexity_auto, complexity_overridden_by, critique_run, critique_findings,
+critique_resolution, linear_synced. Delete this comment from the body.
+-->
 
 # Tech Spec: <Title>
 
 > One-sentence elevator pitch for the chosen approach.
+>
+> Decision: `research/decisions/<decision id>.md` (<status>)
 
 ## Problem
 
@@ -180,6 +169,12 @@ Populated from Step 7 (`references/critique-integration.md`). If critique was sk
 - **Blockers**: (list with how each was resolved — addressed / overridden-with-rationale / accepted-as-tech-debt)
 - **Material**: (list with how each was resolved)
 - **Polish**: applied silently unless listed
+
+## Terms introduced/changed
+
+One row per domain noun this design introduces or uses differently from the glossary (format and actions in `references/records.md`). Use glossary prefLabels everywhere else in this spec.
+
+- <term> → <concept id | new in <scheme>> — <none | add hiddenLabel | propose concept | reconcile> — <one-line meaning> (<section>)
 
 ## Handoff
 

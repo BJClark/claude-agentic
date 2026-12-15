@@ -1,10 +1,18 @@
 # Framing questions — scoping brief catalog
 
-Referenced from `SKILL.md` Step 2 ("Draft the Scoping Brief"). The subagent drafts answers where inferable from the Linear ticket / PR / research doc, and surfaces gaps for the user.
+Referenced from `SKILL.md` Step 3 (Scoping brief). The scoping agent drafts answers where inferable from the Linear ticket / PR / research doc, and surfaces gaps for the user.
 
-**You do not have to answer all 20 questions literally.** Use them as a checklist. The subagent's job is to triage: *which of these questions actually matter for this specific problem?* Surface the top 5–8 that would change the design if answered differently; draft answers for the rest.
+**You do not have to answer all 25 questions literally.** Use them as a checklist. The subagent's job is to triage: *which of these questions actually matter for this specific problem?* Surface the top 5–8 that would change the design if answered differently; draft answers for the rest.
 
-Split into two sets. Both should be consulted every time.
+Three sets: A (engineering), B (learning posture), C (buy vs build). Light specs ask only A1, A7, A10; Standard consults A and C; Heavy consults all three.
+
+## Contents
+
+1. Set A — Engineering scoping (the "classical" 10)
+2. Set B — Learning / design posture (the Beck-style 10)
+3. Set C — Buy vs build / prior art (the 5)
+4. Triage rubric
+5. Output shape
 
 ## Set A — Engineering scoping (the "classical" 10)
 
@@ -76,7 +84,7 @@ Before generating candidate approaches, ask whether this problem has already bee
 
 ## Triage rubric
 
-Before presenting to the user, the subagent ranks the 20 questions by **relevance to this problem**. Rough heuristics:
+Before presenting to the user, the subagent ranks the 25 questions by **relevance to this problem**. Rough heuristics:
 
 - **Always load-bearing**: Success metric (A1), Scale (A2), Scariest failure mode (A7), Definition of done (A10), Unvalidated assumptions (B7).
 - **Load-bearing IF the problem class matches**:
@@ -86,7 +94,7 @@ Before presenting to the user, the subagent ranks the 20 questions by **relevanc
   - Platform / long-lived infra → 12–18mo evolution (A9), Code wants to be (B9).
 - **Often decisive**: Timeline/team (A8), Smallest learning test (B1), Feedback loop (B8).
 - **Situational** but cheap to ask: the rest.
-- **Set C (buy-vs-build) is always relevant** — even when the answer is "build," having explicitly checked OSS/SaaS makes the spec stronger. Run it every time.
+- **Set C (buy-vs-build) is always relevant** — even when the answer is "build," having explicitly checked OSS/SaaS makes the spec stronger. Run it for Standard and Heavy.
 
 The subagent picks the top 5–8 by this rubric, drafts answers from the input context (ticket body, PR diff, research doc), and marks gaps where the user must answer.
 
@@ -112,4 +120,4 @@ The Scoping Brief the subagent returns:
 - B10 Team health: assumed green
 ```
 
-This is what Step 3 of SKILL.md feeds into the Brief-then-Ask confirmation turn.
+SKILL.md Step 3 presents this as the brief before the confirmation question.

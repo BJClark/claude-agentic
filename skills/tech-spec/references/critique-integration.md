@@ -1,6 +1,6 @@
 # Critique integration
 
-Referenced from `SKILL.md` Step 7 ("Self-critique"). Before the Tech Spec artifact is written, the draft goes through `/critique` so obvious issues don't ship into the durable artifact.
+Referenced from `SKILL.md` Step 7 (Critique). Before the Tech Spec artifact is written, the draft goes through `/critique` so obvious issues don't ship into the durable artifact.
 
 ## When to run
 
@@ -15,9 +15,9 @@ Use the `Skill` tool:
 Skill(skill: "critique", args: "<path-or-inline>")
 ```
 
-Two calling modes:
+Pass the draft inline:
 
-### Mode A — inline (preferred for drafts)
+### Inline draft
 
 Draft the spec content in memory (not yet written to disk). Compose a single string containing:
 
@@ -27,11 +27,11 @@ Draft the spec content in memory (not yet written to disk). Compose a single str
 <all sections: Problem, Scope, Constraints, Candidate approaches, Chosen approach, High-level design, Open questions>
 ```
 
-Invoke `critique` with this string as the argument. It will return a structured report of principle-level findings (convention, domain language, DDD, structure, coupling, testing, etc. — 31 principles per the skill).
+Invoke `critique` with this string as the argument. It will return a structured report of principle-level findings (convention, domain language, DDD, structure, coupling, testing, etc. — its principle checklist).
 
-### Mode B — file (if the draft is long or binary-ish)
+### Not a temp file
 
-Write the draft to a temp path under `thoughts/shared/` first, then pass the path to critique. Delete the temp file after the critique report is consumed and accepted changes applied.
+Don't. `critique` runs in a forked context and treats any argument that isn't an existing path or PR as an approach to advise on, so inline text always works, and a temp file would leave litter outside `research/`. If the draft is very long, pass the sections a reviewer needs (Problem, Scoping, Candidates, Chosen design, Open questions) and drop the rest.
 
 ## Interpreting critique output
 
@@ -66,7 +66,7 @@ After critique returns, follow the Context Principle:
 
 ## What "address" means
 
-- **Blocker addressed by rewinding**: go back to Step 4 (pick approach) with the critique context added to the Brief.
+- **Blocker addressed by rewinding**: go back to Step 4 (candidates) and Step 5 (pick) with the critique context added to the Brief.
 - **Blocker addressed by overriding**: add an explicit "Deviates from <ADR / precedent>" section to the spec with the user's stated reason.
 - **Material addressed**: edit the in-memory draft before Step 8 writes it.
 - **Polish addressed**: apply inline; no user surface.
@@ -82,7 +82,7 @@ The final Tech Spec's frontmatter should include:
 ```yaml
 critique_run: 2026-04-21T14:33:00
 critique_findings: { blockers: 1, material: 3, polish: 5 }
-critique_resolution: "blockers addressed by rewinding to Step 4; M1–M3 applied; polish applied silently"
+critique_resolution: "blockers addressed by rewinding to Steps 4–5; M1–M3 applied; polish applied silently"
 ```
 
 So a reader can see the spec went through critique and understand what was resolved.
