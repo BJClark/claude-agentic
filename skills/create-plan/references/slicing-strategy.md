@@ -1,5 +1,15 @@
 # Slicing Strategy Reference
 
+## Contents
+
+1. Definitions
+2. Why Default to Vertical
+3. The Shippable-Phase Smoke Test
+4. Acceptable Horizontal Phases
+5. Patterns: new feature, expand-contract migration, strangler refactor, performance
+6. Anti-Patterns
+7. Worked Example
+
 ## Definitions
 
 **Vertical slice**: A phase that delivers a thin end-to-end capability — one workflow, one user story, one scenario — touching every layer it needs (DB, service, API, UI/consumer). The output is something a user or downstream system can *do* after the phase ships.
@@ -44,7 +54,7 @@ If the answer is "nothing yet," either:
 
 Horizontal phasing is rarely wrong — but it must be explicit, not the default.
 
-Mark any horizontal phase in the plan with a `// horizontal — [justification]` annotation.
+Mark any horizontal phase in the plan's **Slicing Direction** line: `horizontal — [justification]`.
 
 Accepted justifications:
 

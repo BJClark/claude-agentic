@@ -1,165 +1,132 @@
 ---
 name: create-plan
-description: "Create detailed implementation plans through interactive research and iteration. Optionally syncs the plan to Linear with phase sub-issues. Use when a ticket or feature needs a plan before coding. Triggers on 'plan this ticket', 'make a plan for X', 'create an implementation plan'."
+description: "Creates a phased implementation plan for a ticket or feature: vertical-slice phases with automated and manual success criteria, written to plans/ through write-artifact. Inherits an approved tech spec's chosen approach and decision, uses the project glossary's canonical names, cites accepted decision records (research/decisions/) in a Decision ID column, records the plan's durable choices as MADR decision records, lists new terms for /ubiquitous-language, and syncs the Linear ticket. Use when a ticket or feature needs a plan before coding, typically after /tech-spec or /research-codebase. Triggers on 'plan this ticket', 'make a plan for X', 'create an implementation plan', 'turn the tech spec into a plan', 'break ENG-1234 into phases'."
 model: opus
-allowed-tools: Read, Grep, Glob, Write, Edit, Task, AskUserQuestion, TodoWrite, Skill
-argument-hint: [ticket-or-description]
+allowed-tools: Read, Grep, Glob, Edit, Agent, AskUserQuestion, Skill, Bash(git branch *), Bash(git log *), Bash(git status *), Bash(ls *), mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments
+argument-hint: [ticket | tech-spec | research-doc | description]
 ---
-
-You are operating in **Architect mode** — your role is to design a phased implementation plan with the user.
 
 # Implementation Plan
 
-Create detailed implementation plans through an interactive, iterative process. Be skeptical, thorough, and work collaboratively with the user.
+Design a phased implementation plan with the user, interactively: research, settle the costly choices, outline, write, review. Default to **vertical slices**: each phase ships a thin end-to-end capability a user or caller can use, not a layer of the stack. Horizontal phasing defers integration risk to the last phase.
 
-Ultrathink about the problem space, existing architecture, and implementation approach before starting. Default to **vertical slices**: each phase ships a thin end-to-end user-visible capability, not a layer of the stack. Horizontal phasing (schema first, then services, then API, then UI) defers integration risk and produces non-shippable intermediate states.
+Rules that hold for the whole run:
+- **Settled stays settled.** An approved tech spec's chosen approach and an accepted record in `research/decisions/` are inputs, not questions. A plan choice that contradicts an accepted record names it and asks keep-or-supersede (Step 3); never contradict one silently.
+- **Durable choices leave a record.** A Technical Decisions row that outlives this plan (a domain rule, a stored format, a public contract, a dependency) becomes a MADR decision record the user confirms; plan-local rows stay table-only. Every row's Decision ID cell is a record id or `—`.
+- **Use the glossary's names.** Write each concept by its `prefLabel`; a `hiddenLabel` appears only in code spans or the Terms section. New domain nouns go in **Terms introduced/changed**, never into glossary files (`/ubiquitous-language` owns those).
+- **No open questions in the final plan.** Research it or ask now.
 
 **Input**: $ARGUMENTS
 
 ## Current Context
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Modified Files**: !`git status --short`
+- **Branch**: !`git branch --show-current 2>/dev/null || true`
+- **Last commit**: !`git log -1 --oneline 2>/dev/null || true`
+- **Priors present**: !`ls -d research/glossary research/decisions research/ddd .jeff/glossary .jeff/decisions plans thoughts/shared/plans thoughts/shared/tickets 2>/dev/null || true`
+- **Recent tech specs**: !`ls -t research/*techspec*.md 2>/dev/null | head -5 || true`
 
 ## Initial Response
 
-1. **If parameters provided**: Read any files completely (no limit/offset), then begin research
-2. **If no parameters**:
+With an argument, start Step 1. With none, reply:
 ```
-I'll help you create a detailed implementation plan.
+I'll write a phased implementation plan with you and record its lasting decisions.
 
-Please provide:
-1. Task/ticket description (or file path to ticket)
-2. Relevant context, constraints, or requirements
-3. Links to related research or implementations
-
-Tip: Invoke with a file directly: `/create_plan path/to/ticket.md`
+Give me one of:
+  /create-plan ENG-1234                                  a ticket (best; finds its spec and research)
+  /create-plan research/2026-04-21-techspec-auth.md      a tech spec or research doc
+  /create-plan "persist purchase requests in SQLite"     a description
 ```
-Then wait for user input.
+Then wait.
 
-## Linear Ticket Detection
+## Step 1: Resolve the input and load priors
 
-If the input references a Linear ticket (e.g. `ENG-1234`, `PLAT-56`, or a `thoughts/shared/tickets/*.md` file):
-1. Note the ticket identifier for later use in Step 7
-2. If a ticket file exists, read it fully for context
-3. If only an identifier is provided, fetch ticket details using Linear MCP tools (see [Linear reference IDs](../linear/references/ids.md) for workspace and team IDs)
+Do this yourself; these files decide what's settled, so don't delegate them.
 
-## Process Steps
+- **Ticket** (matches `(?i)\b[A-Z][A-Z0-9]+-\d+\b`): read `thoughts/shared/tickets/<ID>*.md` if present, else `mcp__claude_ai_Linear__get_issue` and `mcp__claude_ai_Linear__list_comments`; if neither works, ask the user to paste it. Keep the id for Steps 5 and 8.
+- **Tech spec**: the argument if it's a spec, else the newest `research/*techspec*.md` whose frontmatter `ticket:` matches, excluding `status: superseded`. Read it fully. Note `status`, `chosen_approach`, `decision:` (the record id), its Open questions, and its Terms introduced/changed rows. A `draft` spec: ask whether to plan from it as if approved or stop for `/tech-spec`.
+- **Research doc**: the argument, the spec's `research_doc:`, or `research/*-<ticket id lowercased>-*.md` (not a techspec). Read it fully, including Terminology observed.
+- **Glossary**: `research/glossary/index.yml`, then each scheme it lists; else `.jeff/glossary/`. Build a label table: prefLabel, altLabel, hiddenLabel → concept id.
+- **Decisions**: frontmatter (`id`, `title`, `status`, `affects`) of `research/decisions/*.md`, else `.jeff/decisions/`. Read in full the accepted ones whose `affects` or title touch this work, plus the spec's `decision:`. New records go in whichever folder holds them (default `research/decisions/`).
 
-### Step 1: Context Gathering & Initial Analysis
+Skip missing files silently; never create glossary or decision folders just to have them. Read every file the input mentions in full.
 
-1. **Read mentioned files FULLY** (no limit/offset)
-2. **Spawn parallel research tasks**:
-   - **scout**: Find related files
-   - **researcher** (code-investigation mode): Understand current implementation; find similar features — for at least one, return the **full vertical path** (e.g. DB migration → repository → service → API endpoint → UI/consumer) so new phases can be modeled on an existing end-to-end slice
-   - **researcher** (artifact-research mode): Find existing research, plans, and .jeff/ discovery artifacts
-3. **Read all identified files FULLY**
-4. **Analyze and verify**: Cross-reference requirements with actual code
-5. **Present informed understanding** with findings and unanswered questions
+## Step 2: Research
 
-### Step 2: Research & Discovery
+Send these `Agent` calls in **one message** so they run in parallel:
+- **scout** (`haiku`): files and line numbers for the components the input names. Returns paths only.
+- **researcher**, code-investigation mode (`sonnet`): how the current implementation works, with file:line, plus the **full vertical path** of one similar existing feature (storage → domain → entry point → consumer), and the test commands and BDD / outside-in harness the repo actually uses (runner, config, tags). Give it the ticket text and the spec's chosen approach so it researches that design, not alternatives.
+- **researcher**, artifact-research mode (`haiku`), only when there's no spec and no research doc: related research, plans, and DDD artifacts.
 
-1. If user corrects misunderstanding, spawn new research to verify
-2. Create research todo list using TodoWrite
-3. Spawn at most 2 additional targeted sub-tasks, and only when a question needs a fan-out search across files you haven't already read. Otherwise investigate inline.
-4. Wait for ALL sub-tasks, then present findings with design options
+Read every file a worker cites before relying on it; workers over-claim. At most two follow-up `Agent` calls later, only for a fan-out search across files you haven't read; otherwise investigate inline.
 
-5. **Get structured decisions** using AskUserQuestion:
-   - **Approach**: Which design option to pursue (from research)
-   - **Priority**: Speed vs quality vs simplicity
-   - **Scope**: Full vs MVP vs phased
+Present: what exists, what's **settled** (the spec's approach and decision, each accepted record that bears on this, by full id), where the code contradicts a settled record, and what's still open (the spec's Open questions first).
 
-   Tailor options based on actual discoveries. Don't use generic options.
+## Step 3: Decide
 
-### Step 3: Technical Decisions
+- **Approach**: ask only when no approved spec settled it. Options come from research, each with its key tradeoff, plus scope (full / MVP / phased) if the ticket leaves it open.
+- **Costly choices**: one `AskUserQuestion` per decision that's expensive to reverse (data model, stored format, schema management, public API or event shape, domain rule like a threshold or uniqueness, migration strategy, new dependency). Recommend an option and say why; include *I need more info* where real. Leave hours-to-fix details (internal names, log levels, exception class names) to the implementer.
+- **Contradictions**: if a choice, or the code the plan must change, conflicts with an accepted record, ask with the record's id in the question: **keep <id>** (the plan conforms) or **supersede <id>** (a new record replaces it; Step 6 writes it).
 
-If the research surfaced technical choices that affect the plan, resolve them now before writing.
+Record each answer as a Technical Decisions row (Decision | Choice | Rationale | Decision ID). Inherited rows cite their record id; tag each new row **durable** (outlives the plan: other code or later plans must respect it) or **plan-local** (phase order, keeping a test double, sequencing).
 
-**Triage by "what's the penalty for being wrong?"** Resolve the decisions that are *expensive to reverse* — data model, storage engine, public API shape, migration strategy, library choices the codebase will marry. Leave the *hours-to-fix* details (internal naming, a button's copy, a log level) to the implementer; pinning them in the plan adds noise without adding safety. If a tech spec already settled the costly decisions, inherit them rather than re-litigating.
+## Step 4: Spec-first gating
 
-For each significant (costly-to-reverse) technical decision (e.g. library choice, data model design, API pattern, migration strategy), get a decision using AskUserQuestion:
-- **[Decision topic]**: Present the trade-offs clearly
-- Options should reflect the realistic choices discovered during research, with brief pros/cons for each
-- Include an "I need more info" option for decisions the user isn't ready to make
+Only when Step 2 found a BDD / outside-in harness (Cucumber, pytest-bdd, RSpec feature specs, Playwright, Behave, Capybara). Then:
+1. **Phase 0 writes failing specs** for the acceptance criteria before any production change.
+2. Each new scenario must fail **for the right reason** (missing step, missing method or route, assertion on unbuilt behavior), documented in the plan. Syntax or environment errors don't count. A scenario that already passes (a boundary that today's code handles) is listed as a **guard**, not a failing spec.
+3. Every later phase's Automated Verification names the exact spec command that goes green with it; the final phase closes only when all new scenarios pass with no regressions.
+4. Fill the template's Executable Specifications table.
 
-Common technical decisions to watch for:
-- **Architecture**: Monolith extension vs new service vs library extraction
-- **Data model**: Schema design choices, storage engine, indexing strategy
-- **API design**: REST vs GraphQL vs RPC, endpoint structure, versioning
-- **Migration**: Big bang vs incremental, backwards compatibility approach
-- **Dependencies**: Build vs buy, library selection, version constraints
-- **Testing strategy**: Unit-heavy vs integration-heavy, test data approach
+## Step 5: Outline
 
-Record each decision and its rationale -- these go into the plan's "Technical Decisions" table.
+Draft phases by capability, not layer (`Phase 1: a Reviewer can approve a Purchase Request`, not `Phase 1: schema`). Phase 1 is the walking skeleton. Apply the smoke test to each: *if we shipped only this phase, what could a user or caller do that they couldn't before?* "Nothing, it's foundation" means merge it into its consumer, or mark it horizontal with a justification (pure data migration, library upgrade, cross-cutting refactor, genuine precondition). Patterns and anti-patterns: [references/slicing-strategy.md](references/slicing-strategy.md). Adjacent improvements go in What We're NOT Doing.
 
-If no technical decisions are needed, skip this step.
+Show the outline (phase titles, one line each, slicing direction) and ask: *outline is right* / *re-slice* (say how) / *scope change*.
 
-### Step 3.5: Spec-First Gating (Outside-In)
+## Step 6: Write the plan and its decision records
 
-**Run this step only if research detected a BDD / outside-in test harness** (Cucumber, pytest-bdd, RSpec feature specs, Playwright+cucumber, Behave, Cypress cucumber-preprocessor, Capybara, etc.). If research explicitly confirmed none exists, skip to Step 4.
+1. **Confirm records.** Ask one multi-select: each **durable** row as an option labelled by its decision, description = the choice and why it outlives the plan; recommend all. Superseding rows from Step 3 are included and pre-recommended. Unselected rows become plan-local.
+2. **Fix paths and ids first**, so the plan and records can cite each other: plan at `plans/{{date}}-<ticket lowercased>-<slug>.md`, or `plans/{{date}}-<slug>.md` with no ticket (or `thoughts/shared/plans/` when only that folder exists), each record at `research/decisions/{{date}}-<slug>.md`.
+3. **Write the plan** with `Skill(skill: "write-artifact", args: …)`, template `plan`, `status: draft`, body from [templates/plan-template.md](templates/plan-template.md). Every row's Decision ID: an inherited id, a new id from step 2, or `—`. Exact args: [references/records.md](references/records.md) §1.
+4. **Write each confirmed record** with template `decision`, `status: accepted`, `source` = the plan path, `affects` = concept ids it settles, `supersedes` when it replaces one: records.md §2. On `Error:`, fix and resend once; if it fails again, set that row's Decision ID to `—`, remove the id from the plan's `decisions:`, and tell the user.
+5. **Supersede** (only after the new record is written): change only the old record's `status:` line to `superseded`.
 
-When a harness exists, the plan **must** be organized spec-first:
+Each phase section covers what changes, why, and verification, with file:line references; Automated Verification uses commands Step 2 found in this repo, never placeholders like `make lint` the repo doesn't have. Success criteria stay split into Automated and Manual, as `- [ ]` checkboxes (`/implement-plan` and `/validate-plan` tick them).
 
-1. **Phase 0 is always "Write failing executable specifications"**. Author `.feature` files (or equivalent) covering the acceptance criteria before any production code is planned for later phases.
-2. **Specs must fail for the right reason.** The plan must require running the new specs and documenting the expected failure mode — e.g. "missing step definition", "route not found", "assertion on not-yet-built behavior". Syntax errors, environment errors, or unrelated test failures do not count as "failing correctly" and must be fixed before Phase 0 closes.
-3. **Every later phase's Automated Verification must include the exact spec command that goes green when that phase is done.** Use the runner command and tag/filter captured in research (e.g. `cucumber features/checkout.feature:42`, `pytest tests/acceptance -m checkout`).
-4. **Final phase cannot close** until all new scenarios pass and the pre-existing suite shows no regressions.
-5. **Record the spec↔phase mapping** in the plan's "Executable Specifications" section (see template).
+## Step 7: Review
 
-Goal: every phase gate is backed by an executable behavior check, compounding verifiable knowledge of the system.
+Give the plan path, the records written, and anything the plan assumes. Ask: *approve* / *revise* (say what) / *re-slice*. Iterate with `Edit`; a change to a recorded choice edits its decision record too (or supersedes it if the user reverses it). On approve, `Edit` the plan's `status:` to `approved`.
 
-### Step 4: Plan Structure Development (Vertical-First)
+## Step 8: Handoff
 
-1. **Default to vertical slices** — each phase delivers a thin end-to-end capability (one user story, one workflow, one scenario) cutting through every layer it touches. Phase 1 is the *walking skeleton*: the thinnest possible end-to-end path that exercises the full stack. Plan only the change that was asked for — adjacent improvements go in a "Not in scope" list, not a phase.
-2. **Apply the shippable-phase smoke test** to every candidate phase: *"If we shipped only this phase, what new thing could a user / caller / downstream system do that they couldn't before?"* If the answer is "nothing — it's foundation," merge it into the phase that consumes its output, or justify it explicitly as a named exception (see [references/slicing-strategy.md](references/slicing-strategy.md)).
-3. **Name phases by capability, not by layer.** `Phase 1: customer can submit a draft order` — yes. `Phase 1: order schema + repository` — no.
-4. **Horizontal phasing is the named exception.** Mark any horizontal phase with its justification: pure data migration with no behavior change, library upgrade, cross-cutting refactor, or a genuine technical precondition. Rare.
-5. Create initial outline with phases, each labeled with its user-visible capability.
-6. Get feedback on structure before writing details.
+When Terms introduced/changed has rows whose action isn't `none`, ask: **send the N terms to /ubiquitous-language** (recommended) / **not now**. If sent, call `Skill(skill: "ubiquitous-language", args: …)` with those rows ([references/records.md](references/records.md) §4).
 
-### Step 5: Detailed Plan Writing
+**Linear sync** when there's a ticket, unless the user explicitly says not to: `Skill(skill: "linear-ticket-status-sync", args: "<TICKET> create-plan")`. No ticket: skip silently.
 
-Write plan to `thoughts/shared/plans/YYYY-MM-DD-description.md` or `plans/YYYY-MM-DD-description.md`
+End with the plan path, the records written, and the next step: `/implement-plan <plan path>`.
 
-Use the template in [templates/plan-template.md](templates/plan-template.md).
+## Example
 
-Each phase section covers what changes, why, and verification — no restated context, no summary sections, no padding.
+`/create-plan ENG-2310` with an approved spec (`decision: 2026-12-14-two-reviewer-approval`) and accepted `2026-11-30-approval-state-on-purchase-request`: no approach question; the spec's open questions (distinct Reviewers, exactly $10,000) become Step 3 questions; the outline is Phase 0 failing specs, Phase 1 a Purchase Request over $10,000 needs two distinct Reviewers, Phase 2 rejection is final, Phase 3 retire `ApprovalService` (horizontal, pure removal). Technical Decisions:
 
-Always separate success criteria into **Automated Verification** and **Manual Verification**.
+| Decision | Choice | Rationale | Decision ID |
+|---|---|---|---|
+| Where approval state lives | On the Purchase Request | Settled by the spec | 2026-12-14-two-reviewer-approval |
+| Two Reviewers means | Two distinct Reviewer ids; a repeat approval is ignored | Four-eyes rule | 2026-12-16-distinct-reviewer-approvals |
+| Threshold | Over $10,000 needs two; exactly $10,000 needs one | Ticket wording | 2026-12-16-second-approval-threshold |
+| Retire `ApprovalService` | In the last phase, after callers move | Plan sequencing | — |
 
-Include a **Technical Decisions** section in the plan documenting choices made in Step 3 with their rationale.
+## Troubleshooting
 
-### Step 6: Review & Iteration
-
-1. Present draft location, ask for review
-2. Iterate based on feedback
-3. Continue refining until satisfied
-
-### Step 7: Sync to Linear
-
-If a Linear ticket was detected in the input, automatically invoke `/linear-ticket-status-sync [TICKET-ID] create-plan` using the Skill tool to sync the plan artifact and advance the ticket status.
+- **The spec's approach looks wrong once you read the code**: don't re-pick it here. Tell the user and offer `/tech-spec` to supersede it; plan only after.
+- **The code already violates an accepted record** (e.g. a separate service where the record puts state on the aggregate): that's a plan input. Conform the code in a phase, citing the record, or ask keep-or-supersede.
+- **No glossary**: every Terms row is `new in <scheme you'd expect>` with action `propose concept` (there's nothing to hang a hiddenLabel on); records omit `affects`. Don't create glossary files.
+- **write-artifact returns `Error:`**: nothing was written. Usual causes: a `: ` in an unquoted title, a status outside the allowed set, a missing MADR section. Fix and resend once.
 
 ## Guidelines
 
-1. **Be Skeptical**: Question vague requirements, identify issues early, verify with code
-2. **Be Interactive**: Don't write full plan in one shot, get buy-in at each step
-3. **Be Precise**: Read files completely, include file:line references, write measurable criteria — without padding the plan beyond what's needed
-4. **Be Practical**: Incremental testable changes, consider migration/rollback
-5. **No Open Questions in Final Plan**: Research or ask immediately
-6. **Decide Before Writing**: Resolve technical decisions interactively before committing them to the plan, not after
-7. **Linear Sync is Separate**: Linear sync is handled by `/linear-ticket-status-sync`, not this skill
-8. **Spec-First When Possible**: If the codebase has an outside-in / BDD harness, specs lead implementation. Phase 0 writes failing scenarios that fail for the right reason; later phases close only when their designated specs pass. Always invest in executable behavior knowledge over ad-hoc verification.
-9. **Vertical Slices by Default**: Each phase must answer "what user-visible capability does this ship?" Horizontal phases (all schema, all API, all UI) defer integration risk and produce unshippable intermediate states. Acceptable exceptions: pure data migrations, library upgrades, cross-cutting refactors, or genuine technical preconditions — mark them explicitly. Reference: [references/slicing-strategy.md](references/slicing-strategy.md).
-10. **Phases Named as Impact, Not Layer**: A phase title states the outcome a user/caller/downstream system gains ("customer can submit a draft order"), not the implementation that delivers it ("add order schema + repository"). A title that names a technology or layer is the same smell as a goal that says "Add Kubernetes" instead of "minimize deploy outages" — restate it as the capability shipped.
-11. **Right-Size What the Plan Pins Down**: Spec the costly-to-reverse decisions; leave hours-to-fix details to the implementer. Over-specifying a plan buries the load-bearing choices in noise and invites churn when a trivial guess turns out wrong.
-
-## Common Patterns
-
-**New Features (vertical)**: Phase 1 = thinnest end-to-end happy path (one workflow through all layers — migration + repo + service + endpoint + UI/consumer); each subsequent phase extends with one more user-visible capability or edge case. *Avoid: Phase 1 = data model only.*
-
-**Schema migrations (expand-contract)**: Phase 1 = expand (add new column/table, dual-write, old path still authoritative); Phase 2 = backfill + verify under production read traffic; Phase 3 = flip reads to new path, keep old as fallback; Phase 4 = contract (remove old path). Each phase is independently safe to halt at. Horizontal by nature — mark each phase as such.
-
-**Refactoring (strangler / branch-by-abstraction)**: Slice by behavior, not by file. Phase 1 = introduce the new abstraction and route one complete user-facing flow through it end-to-end; subsequent phases migrate remaining flows one at a time. *Avoid: "Phase 1 = rewrite the service layer."*
-
-**Performance / cross-cutting work**: Legitimate horizontal slicing — phase by hot path (P50 → P90 → P99) or by metric, not by user feature. State the metric delta each phase achieves.
+1. **Be skeptical and interactive**: verify requirements against the code, and get buy-in at the outline before writing details.
+2. **Right-size what the plan pins down**: spec the costly-to-reverse choices; over-specifying buries the load-bearing ones and invites churn.
+3. **Phases named as impact, not layer**: a title naming a technology or layer is restated as the capability shipped.
+4. **Be practical**: incremental, testable changes; cover migration and rollback for stored data.
+5. **Keep the plan's shape**: `## Phase N:` headings, Automated and Manual Verification, and `- [ ]` checkboxes are what `/implement-plan`, `/validate-plan`, and `/iterate-plan` read.

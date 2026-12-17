@@ -1,7 +1,7 @@
-# [Feature/Task Name] Implementation Plan
+<!-- Body for write-artifact's `plan` template, which writes the frontmatter (date, git fields, title, ticket, status, kind: plan, then tech_spec, research_doc, decisions) and the `# <title>` heading. Start the body at ## Overview. See references/records.md §1. -->
 
 ## Overview
-[Brief description of what we're implementing and why]
+[What we're implementing and why, with the ticket id. Tech spec: `[path]` (decision `[id]`), if any.]
 
 ## Current State Analysis
 [What exists now, what's missing, key constraints discovered]
@@ -15,9 +15,11 @@
 - [Constraint to work within]
 
 ## Technical Decisions
-| Decision | Choice | Rationale |
-|----------|--------|-----------|
-| [e.g. Storage engine] | [e.g. PostgreSQL JSONB] | [Why this was chosen over alternatives] |
+| Decision | Choice | Rationale | Decision ID |
+|----------|--------|-----------|-------------|
+| [Settled by the spec or an accepted record] | [Choice] | [Settled by …] | [its record id] |
+| [Durable choice made here] | [e.g. `lines` as one JSON column] | [Why, over the alternatives] | [new record id] |
+| [Plan-local choice] | [e.g. keep the in-memory repository as a test double] | [Why] | — |
 
 ## What We're NOT Doing
 [Explicitly list out-of-scope items]
@@ -83,11 +85,8 @@ vertical  <!-- change to: horizontal — [one-line justification] if applicable 
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Migration applies cleanly: `make migrate`
-- [ ] Unit tests pass: `make test-component`
-- [ ] Type checking passes: `make typecheck`
-- [ ] Linting passes: `make lint`
-- [ ] Integration tests pass: `make test-integration`
+<!-- Only commands this repo has (found in Step 2): tests, migrations, type checks, linters. -->
+- [ ] [What passes]: `[exact command]`
 - [ ] Gated feature spec(s) now pass: `[exact spec command from Executable Specifications table]`
 
 #### Manual Verification:
@@ -124,7 +123,12 @@ vertical  <!-- change to: horizontal — [one-line justification] if applicable 
 ## Migration Notes
 [How to handle existing data/systems]
 
+## Terms introduced/changed
+[One row per domain noun the plan introduces or uses differently from the glossary; format and actions in references/records.md §4. Or "None: every term is in the glossary."]
+- [term] → [concept id | new in <scheme>] — [none | add hiddenLabel | propose concept | reconcile] — [one-line meaning] ([where in the plan])
+
 ## References
-- Original ticket: `[path]`
-- Related research: `[path]`
+- Ticket: `[ID or path]`
+- Tech spec: `[path]` · Research: `[path]`
+- Decisions: `[ids from the Technical Decisions table]`
 - Similar implementation: `[file:line]`
