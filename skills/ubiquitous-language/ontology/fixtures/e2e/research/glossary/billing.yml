@@ -1,0 +1,83 @@
+scheme: billing
+title: Billing
+authority: glossary
+created: 2026-12-16
+concepts:
+  - id: billing/purchase-request
+    prefLabel: Purchase Request
+    hiddenLabel: [order]
+    definition: A request by a Requester to spend an amount, which needs approval.
+    kind: term
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+    decisions: [2026-12-16-name-purchase-request]
+    historyNote:
+      - "2026-12-16: proposed Purchase Request, avoiding order (decision 2026-12-16-name-purchase-request)"
+  - id: billing/approval
+    prefLabel: Approval
+    definition: A record that one person approved one Purchase Request.
+    kind: term
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+  - id: billing/approver
+    prefLabel: Approver
+    hiddenLabel: [reviewer]
+    definition: A person who gives an Approval on a Purchase Request.
+    kind: actor
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+    decisions: [2026-12-16-name-approver]
+    historyNote:
+      - "2026-12-16: proposed Approver, avoiding reviewer (decision 2026-12-16-name-approver)"
+  - id: billing/requester
+    prefLabel: Requester
+    definition: The person a Purchase Request belongs to, who cannot approve it.
+    kind: actor
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+  - id: billing/purchase-request-status
+    prefLabel: Purchase Request Status
+    definition: The lifecycle state of a Purchase Request, one of draft, pending or approved.
+    scopeNote: Pending covers a Purchase Request still short of its Required Approvals, including a large one holding one of its two Approvals.
+    kind: term
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+    decisions: [2026-12-16-two-approver-large-purchase-requests]
+    historyNote:
+      - "2026-12-16: proposed scopeNote that pending includes a Purchase Request short of its Required Approvals (decision 2026-12-16-two-approver-large-purchase-requests)"
+  - id: billing/submit
+    prefLabel: Submit
+    definition: The action that makes a draft Purchase Request pending.
+    kind: command
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+    decisions: [2026-12-16-two-approver-large-purchase-requests]
+    historyNote:
+      - "2026-12-16: proposed restricting Submit to draft Purchase Requests (decision 2026-12-16-two-approver-large-purchase-requests)"
+  - id: billing/approve
+    prefLabel: Approve
+    definition: The action by which an Approver gives an Approval.
+    kind: command
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+  - id: billing/amount
+    prefLabel: Amount
+    definition: The money value of a Purchase Request, held in cents.
+    kind: term
+    status: proposed
+    source: research/2026-12-16-pilot-1-purchase-request-approval.md
+  - id: billing/approval-threshold
+    prefLabel: Approval Threshold
+    definition: The Amount, 1,000,000 cents, above which a Purchase Request needs two Approvals.
+    kind: policy
+    status: proposed
+    source: research/2026-12-16-techspec-two-approver-large-purchase-requests.md
+    created: 2026-12-16
+  - id: billing/required-approvals
+    prefLabel: Required Approvals
+    definition: The number of distinct Approvers a Purchase Request needs before it is approved, two above the Approval Threshold and one otherwise.
+    kind: term
+    status: proposed
+    source: research/2026-12-16-techspec-two-approver-large-purchase-requests.md
+    related: [billing/approval-threshold, billing/approval]
+    created: 2026-12-16

@@ -1,0 +1,5 @@
+schemes:
+  - scheme: billing
+    file: billing.yml
+    title: Billing
+    authority: glossary

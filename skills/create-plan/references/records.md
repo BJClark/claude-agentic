@@ -34,7 +34,7 @@ frontmatter:
 
 ## 2. Decision args
 
-One call per confirmed durable row, same date as the plan. The user confirmed the choice in Step 3 and again in Step 6, so `status: accepted`. Call `Skill(skill: "write-artifact", args: <this block>)`:
+One call per confirmed durable row, same date as the plan. When the user confirmed the choice in Step 3 and again in Step 6, `status: accepted` and `decision-makers: [user]`; when no person did, `proposed` and `[claude]`. Call `Skill(skill: "write-artifact", args: <this block>)`:
 
 ```
 path: research/decisions/{{date}}-distinct-reviewer-approvals.md

@@ -196,8 +196,8 @@ vertical
   - Done 2026-12-16: priors (glossary, decisions, the ticket's tech spec and research doc) loaded inline in Step 1; an approved spec's approach and decision are inherited, not re-asked; contradictions with accepted records get keep-or-supersede; Technical Decisions gains a Decision ID column; durable rows confirmed in one multi-select become accepted records via write-artifact (`source` = plan path, Gate 1); the plan itself goes through write-artifact's `plan` template with `tech_spec`, `research_doc`, `decisions`; Terms introduced/changed offered to `/ubiquitous-language` (see `research/2026-12-15-skill-builder-create-plan.md`).
 
 ### Success Criteria
-- [ ] Gate 1 passes on all files produced by the pilot run
-- [ ] `grep -rn "decision:" research/*techspec*` resolves to an existing `research/decisions/*.md`
+- [x] Gate 1 passes on all files produced by the pilot run (2026-12-16, unattended scratch-repo run: 1 scheme, 1 index, 6 decisions)
+- [x] `grep -rn "decision:" research/*techspec*` resolves to an existing `research/decisions/*.md`
 - [ ] Manual: on a ticket, research → `/ubiquitous-language` → tech-spec → create-plan produces names that match the glossary, with no prompting
 
 ---

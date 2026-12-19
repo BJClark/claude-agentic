@@ -46,7 +46,7 @@ Quote a value that contains `: ` or starts with `{` or `[`. The body is the temp
 
 ## 2. Decision args
 
-Same date and slug as the spec, so the two sort together. `status` follows the spec: `approved` → `accepted`, `draft` → `proposed`. Call `Skill(skill: "write-artifact", args: <this block>)`:
+Same date and slug as the spec, so the two sort together. `status` follows the spec: `approved` → `accepted`, `draft` → `proposed`. `decision-makers` is `[user]` only when a person made the choice, else `[claude]`. Call `Skill(skill: "write-artifact", args: <this block>)`:
 
 ```
 path: research/decisions/{{date}}-two-reviewer-approval.md

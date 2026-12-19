@@ -129,6 +129,8 @@ frontmatter:
 Chosen option: "<choice>", because <the user's reason or your recommendation's reason>.
 ```
 
+If no person confirmed it (nobody can answer, or the run was told to take recommended options), use `status: proposed` and `decision-makers: [claude]`, add its new concepts as `proposed`, and leave accepted concepts unchanged ([contract](references/ontology-contract.md), Who confirmed it).
+
 The id is the file name without `.md`. Check the one-line result: `Error:` means nothing was written; fix what it names and resend (at most twice). If the slug already exists for an unrelated decision, add `-2`.
 
 **4b. Schemes.** Edit scheme files in place; create a file only for a new scheme, and add it to `index.yml` in the same step. For every change:

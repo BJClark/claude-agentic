@@ -135,6 +135,15 @@ Required: `id`, `kind: decision`, `title`, `status`, `date`, and the two section
 
 **What counts as a decision.** Choices a later reader would otherwise re-litigate: naming and term splits, the chosen approach in a tech spec, durable plan choices (library, migration strategy, boundary placement), and rejected alternatives worth remembering (`status: rejected`). Choices that only matter inside one plan stay in that plan's table.
 
+**Who confirmed it.** `accepted` means a person chose that outcome: they answered the question, stated it, or told you in conversation to pick. It does not cover a run where nobody can answer (AskUserQuestion is unavailable or gets no reply) or one instructed up front to take the recommended options. There:
+
+- write the record as `status: proposed` with `decision-makers: [claude]`;
+- add any concept it creates as `proposed`, and leave accepted concepts and records unchanged, so nothing is superseded yet;
+- don't mark a spec or plan `approved`;
+- list what needs review in your reply.
+
+Only `accepted` records settle anything, so a proposed one is asked again. When a person confirms it, set `status: accepted`, name them in `decision-makers`, and apply any supersede.
+
 **Superseding.** Write the new record with `supersedes: [<old id>]`, then change the old record's `status` to `superseded`. Don't edit the old record's reasoning.
 
 When write-artifact writes these files it adds `last_updated`, `git_commit`, `branch`, and `repository`. Those fields are allowed.

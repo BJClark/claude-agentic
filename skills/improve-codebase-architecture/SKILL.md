@@ -83,7 +83,7 @@ Brief the finished candidate, then ask in one AskUserQuestion call (the only pla
 3. **Glossary** (only with drift rows whose action isn't `none`): **Run /ubiquitous-language with these rows** (recommended) or **Leave them in the ticket**.
 
 Then act in this order, so later steps can cite earlier ids:
-1. Selected decision records via write-artifact (`template: decision`, `status: accepted`, `affects` from the candidate, `source` = the saved draft's path, else the scope path). Unselected candidates stay in the ticket's Decisions section as "not recorded".
+1. Selected decision records via write-artifact (`template: decision`, `status: accepted`, `affects` from the candidate, `source` = the saved draft's path, else the scope path). Unselected candidates stay in the ticket's Decisions section as "not recorded". If no person confirmed it (nobody can answer, or the run was told to take recommended options), write `status: proposed` with `decision-makers: [claude]`, including for rejections.
 2. The ticket body from [references/TICKET.md](references/TICKET.md), citing the new and binding decision ids.
 3. The chosen next step: the linear skill then improve-issue, or `/tech-spec` on a saved draft, or the draft alone (TICKET.md, "Draft fallback"). If the linear skill fails, save the draft and say which step failed.
 4. `Skill(skill: "ubiquitous-language", args: "<scheme> — drift from the architecture review of <scope>: <rows>")` when chosen.

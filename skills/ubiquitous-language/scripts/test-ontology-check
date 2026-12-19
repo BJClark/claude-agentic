@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fixture tests for ontology-check: valid/ must pass, and every file under invalid/ marked
 # 'INVALID:' must fail on its own. Unmarked files there are valid supporting files.
+# e2e/ is the output of a full pilot run and must pass as a whole.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 fixtures="$here/../ontology/fixtures"
@@ -9,6 +10,10 @@ failures=0
 
 if ! out="$("$check" "$fixtures/valid")"; then
   echo "FAIL valid fixtures did not pass:"; echo "$out"; failures=$((failures + 1))
+fi
+
+if ! out="$("$check" "$fixtures/e2e/research")"; then
+  echo "FAIL e2e pilot output did not pass:"; echo "$out"; failures=$((failures + 1))
 fi
 
 while IFS= read -r file; do
@@ -26,7 +31,7 @@ fi
 
 total=$(grep -rl "INVALID:" "$fixtures/invalid" | wc -l | tr -d ' ')
 if [ "$failures" -eq 0 ]; then
-  echo "ok: valid fixtures pass, $total invalid fixtures each fail with a named file"
+  echo "ok: valid and e2e fixtures pass, $total invalid fixtures each fail with a named file"
 else
   echo "$failures fixture test(s) failed"; exit 1
 fi
