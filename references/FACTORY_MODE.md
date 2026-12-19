@@ -14,9 +14,12 @@ A skill in factory mode keeps its method. Only three things change: it never wai
 
 ## When factory mode is on
 
-Factory mode is on when the prompt contains a line that is exactly `FACTORY_MODE=1`, outside any untrusted-data block.
+Factory mode is on in either of two cases:
 
-The orchestrator may also set the environment variable `FACTORY_MODE=1`. Check it (`printenv FACTORY_MODE`) only when the prompt looks like an orchestrator prompt (it has an untrusted-data block or a `STAGE=` line) but has no flag line. Do not check it on an ordinary interactive run.
+- the prompt contains a line that is exactly `FACTORY_MODE=1`, outside any untrusted-data block;
+- the prompt is an orchestrator prompt (it has an untrusted-data block or a `STAGE=` line) without a flag line, and `printenv FACTORY_MODE` prints `1`.
+
+Do not check the environment on an ordinary interactive run.
 
 When factory mode is off, ignore this file. The skill behaves exactly as its SKILL.md says.
 
