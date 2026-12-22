@@ -41,7 +41,7 @@ Do not fetch the ticket again when its text is in the prompt.
 
 1. **Never ask, never wait.** Do not call `AskUserQuestion`. Do not print a question and stop. Do not pause for confirmation, review or approval. Each place the skill would have asked becomes one of:
    - **Decide.** A choice of working mode or size (team mode, spec size, which PR) has a fixed answer in the skill's Factory mode section. Take it. It is not a question.
-   - **Proceed and record.** For a non-blocking question, take the recommended option, carry on, and add the question to `questions[]` so a human can overrule it later. Write the assumption into the artifact too.
+   - **Proceed and record.** For a non-blocking question, take the recommended option, carry on, and add the question to `questions[]` so a human can overrule it later. Write the assumption into the artifact too. "What to ask" below says which choices need this.
    - **Stop.** For a blocking question (each skill lists its own), add it to `questions[]`, finish whatever is safe and reversible, and end with `status: "needs_input"`.
 2. **No Linear writes.** No description updates, comments, status changes, attachments or documents, by any route (MCP, the `linear` CLI, GraphQL, `/linear`, `/linear-ticket-status-sync`). The orchestrator makes every Linear write from the StageResult.
 3. **Linear reads only through the orchestrator's MCP server**, and only for what the prompt does not already hold (linked documents, related tickets). If the server is absent, work from the prompt alone. Do not use the `linear` CLI or load another Linear MCP server.
@@ -53,6 +53,21 @@ Do not fetch the ticket again when its text is in the prompt.
 9. **No secrets in artifacts, commits, PR bodies or the StageResult.**
 
 Tool permissions come from the runner (`--permission-mode bypassPermissions`), not from a skill's `allowed-tools`. A skill whose `allowed-tools` has no `Bash(git *)` can still commit in factory mode.
+
+## What to ask
+
+Nobody corrects a headless run while it works, so a choice that is only written down in an artifact is easy to miss at the gate. Add a non-blocking question for each choice that the ticket, an accepted decision record and the glossary leave open, and that is one of these:
+
+- **Expensive to reverse**: stored data, a public interface, a new dependency, a domain rule.
+- **Visible to a user**: what they see or can do, including when data is missing or a service is down. When a value has several possible sources, the order of the fallbacks, and whether each one is acceptable at all, is such a choice.
+- **A disputed term**: the ticket, the code or an outside API uses one word for two things, or two words for one thing, and the artifact has to pick a meaning. Ask which meaning is right, with the competing meanings as the options.
+
+Existing behaviour is not an answer by itself: if the work keeps a fallback or a meaning that the ticket calls into question, ask. Put choices that stand or fall together in one question. Do not ask about names inside the code, log levels, or anything cheap to change that no user sees.
+
+**Questions carry forward.** The plan gate shows one stage's `questions[]`, so that list must be complete:
+
+- `tech-spec` lists every question it asked in the spec's Open questions, with its `id`, its options and the option it assumed.
+- `create-plan` copies each of those that `<prior-answers>` does not answer into its own `questions[]`, first, with the same `id`, question and options. It does not ask the same thing under a new `id`. If planning turned up facts that change the trade-off, it updates the wording and keeps the `id`.
 
 ## Plan gate
 
@@ -96,7 +111,7 @@ All five top-level keys are always present. Use `[]` for no artifacts or no ques
 |---|---|
 | `status` | `succeeded`: the stage did its job; any `questions[]` were answered with `options[0]` and work continued. `needs_input`: the stage stopped on a blocking question and `questions[]` is not empty. `failed`: the stage could not do its job (missing input, verification failed, push or `gh` failed); `summary` says why. |
 | `artifacts[]` | One entry for each thing the stage produced. `kind` is one of `research`, `spec`, `plan`, `pr`, `commit`, `other`. Every entry has both `path` and `url`: a file has a repo-relative `path` and `"url": ""`; a PR or commit has its `https://` `url` and `"path": ""`. List only files that are committed. |
-| `questions[]` | `id` is `<skill>.<slug>`, and stays the same when the same question comes up on a re-run. `question` stands alone: the reader sees it in a Linear thread without this conversation, so it carries the brief (what is being decided, and the trade-off with numbers). `options` has 2–4 entries, the recommended one first, each a full phrase, never "Option A" or "Yes". |
+| `questions[]` | `id` is `<skill>.<slug>`, and stays the same when the same question comes up on a re-run or in a later stage: `<skill>` is the stage that asked first. `question` stands alone: the reader sees it in a Linear thread without this conversation, so it carries the brief (what is being decided, and the trade-off with numbers). `options` has 2–4 entries, the recommended one first, each a full phrase, never "Option A" or "Yes". |
 | `needs_spec` | Set by `research-codebase` (does this ticket need a tech spec before planning?) and by `tech-spec` (is a spec still missing?). Every other skill sets `false`. |
 | `summary` | Plain prose for the ticket thread. Name the assumptions made on recommended options. No secrets. |
 
