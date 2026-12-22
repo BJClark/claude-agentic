@@ -11,6 +11,10 @@ for skill in "$REPO_DIR"/skills/*/; do
   rsync -av --delete "$skill" "$CLAUDE_DIR/skills/"
 done
 
+echo "Syncing references..."
+mkdir -p "$CLAUDE_DIR/references"
+rsync -av "$REPO_DIR/references/" "$CLAUDE_DIR/references/"
+
 echo "Syncing commands..."
 rsync -av --delete "$REPO_DIR/commands/" "$CLAUDE_DIR/commands/"
 

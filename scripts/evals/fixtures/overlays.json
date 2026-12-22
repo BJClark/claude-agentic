@@ -1,0 +1,56 @@
+{
+ "impl-eng-101": [
+  {
+   "file": "src/text.js",
+   "append": "\n/**\n * Turns `input` into a URL slug: lower-case, with each run of characters other than\n * a-z and 0-9 replaced by one hyphen, and no hyphen at either end.\n * @param {string} input\n * @returns {string}\n */\nexport function slugify(input) {\n  return String(input)\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, \"-\")\n    .replace(/^-+|-+$/g, \"\");\n}\n"
+  },
+  {
+   "file": "test/text.test.js",
+   "replace": [
+    "import { titleCase, truncate }",
+    "import { slugify, titleCase, truncate }"
+   ]
+  },
+  {
+   "file": "test/text.test.js",
+   "append": "\ntest(\"slugify builds a URL slug\", () => {\n  assert.equal(slugify(\"Hello, World!\"), \"hello-world\");\n  assert.equal(slugify(\"  --Hello--  \"), \"hello\");\n  assert.equal(slugify(\"a   b\"), \"a-b\");\n  assert.equal(slugify(\"\"), \"\");\n});\n"
+  },
+  {
+   "file": "README.md",
+   "replace": [
+    "import { titleCase, truncate } from",
+    "import { slugify, titleCase, truncate } from"
+   ]
+  },
+  {
+   "file": "README.md",
+   "replace": [
+    "ending in `...` when it was cut |",
+    "ending in `...` when it was cut |\n| `slugify(input)` | Builds a URL slug: lower-case, hyphens between words, nothing but a-z, 0-9 and hyphens |"
+   ]
+  }
+ ],
+ "impl-eng-101-followup": [
+  {
+   "file": "src/text.js",
+   "replace": [
+    "    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, \"-\")",
+    "    .toLowerCase()\n    .replace(/['\\u2019]/g, \"\")\n    .replace(/[^a-z0-9]+/g, \"-\")"
+   ]
+  },
+  {
+   "file": "src/text.js",
+   "replace": [
+    " * a-z and 0-9 replaced by one hyphen, and no hyphen at either end.",
+    " * a-z and 0-9 replaced by one hyphen, and no hyphen at either end. Apostrophes are\n * dropped, so \"don't\" becomes \"dont\" and not \"don-t\"."
+   ]
+  },
+  {
+   "file": "test/text.test.js",
+   "replace": [
+    "  assert.equal(slugify(\"\"), \"\");",
+    "  assert.equal(slugify(\"\"), \"\");\n  assert.equal(slugify(\"Don't stop\"), \"dont-stop\");"
+   ]
+  }
+ ]
+}

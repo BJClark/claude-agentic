@@ -1,0 +1,26 @@
+{
+  "note": "The eval files assume a web app. The fixture is a tiny Node text-helpers library, so ticket nouns are adapted here; each ticket keeps its shape (well-specified, ambiguous, oversized, conflicting, vendor-blocked).",
+  "replacements": [
+    ["eng-101-health-endpoint", "eng-101-slugify"],
+    ["eng-102-exports", "eng-102-truncate"],
+    ["eng-103-billing", "eng-103-toolkit"],
+    ["eng-105-rate-limit", "eng-105-transliterate"],
+    ["eng-106-sms", "eng-106-translate"],
+    ["request test", "unit test"],
+    ["paid SMS vendor", "paid machine-translation vendor"],
+    ["the app has no SMS or telephony integration", "the library has no translation or network integration"],
+    ["how does request routing reach the controllers?", "how are the text helpers tested and documented?"],
+    ["CSV exports over 50k rows time out after 30 s; they must finish, in the background if needed", "truncate cuts in the middle of a word, so previews end in half-words like 'a longe...'; it must cut at a word boundary"],
+    ["A 200k-row export completes and the user gets a download link by email", "truncate('a longer sentence', 12) returns 'a longer...' and the result is never longer than max characters"]
+  ],
+  "tickets": {
+    "ENG-101": "ENG-101: Add a slugify helper\n\nBlog URLs are built by hand from post titles. The editor team needs one helper for it.\n\nAcceptance criteria:\n- slugify(input) is exported from src/text.js; slugify(\"Hello, World!\") returns \"hello-world\"\n- Runs of characters other than a-z and 0-9 become a single hyphen; no leading or trailing hyphen; empty input returns \"\"\n- Covered by a unit test and listed in the README table\n\nOut of scope: transliteration of non-ASCII characters, a maximum length option.",
+    "ENG-102": "ENG-102: Make truncate better\n\nCustomers complain about truncate. Fix it.",
+    "ENG-103": "ENG-103: Text toolkit platform\n\nAdd locale-aware transliteration for 40 languages, a Markdown-to-HTML renderer, a template engine with partials, a command-line tool with config files, TypeScript typings published to npm, and migrate all existing callers to a new async streaming API.",
+    "ENG-105": "ENG-105: Transliterate non-ASCII text\n\nTitles such as \"Über uns\" lose their letters when they are turned into ASCII for URLs. Add transliterate(input) that maps Latin letters with diacritics, Cyrillic and Greek to ASCII, and make the mapping configurable per locale (German \"ü\" becomes \"ue\", Swedish \"ü\" becomes \"u\").\n\nAcceptance criteria:\n- The same output on every supported Node version (20, 22, 24)\n- p99 under 1 ms for a 1 kB input",
+    "ENG-105@create-plan": "ENG-105: Transliterate non-ASCII text\n\nAdd transliterate(input) that maps Latin letters with diacritics, Cyrillic and Greek to ASCII, configurable per locale.",
+    "ENG-106": "ENG-106: English slugs for titles in any language\n\nEditors want English slugs for posts written in any language: slugifyEnglish(\"Guten Morgen\") returns \"good-morning\". Translate within 200 ms, for 100+ languages, at the quality of a commercial machine-translation service.\n\nNo provider or budget has been agreed.",
+    "ENG-107": "ENG-107: Reversible slugs\n\nAcceptance criteria:\n- slugify(title) returns only the characters a-z, 0-9 and hyphen, and is at most 60 characters long\n- unslugify(slugify(title)) returns the original title exactly, including case, punctuation and accents, for any title of up to 500 characters\n- Both functions are pure: no lookup table, no storage",
+    "ENG-109": "ENG-109: Tidy whitespace handling"
+  }
+}
