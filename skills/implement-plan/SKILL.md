@@ -2,7 +2,7 @@
 name: implement-plan
 description: "Implement technical plans phase-by-phase with automated verification and phase gates between phases. Use when you have an approved plan file and are ready to execute it. Triggers on 'implement the plan', 'execute this plan', 'start implementation'."
 model: sonnet
-allowed-tools: Read, Grep, Glob, Bash(git *), Task, TodoWrite, AskUserQuestion, Skill
+allowed-tools: Read, Grep, Glob, Edit, Bash(git *), Task, TodoWrite, AskUserQuestion, Skill
 argument-hint: [plan-file-path]
 ---
 
@@ -24,6 +24,18 @@ When given a plan path:
 - Read the plan file once, fully (no limit/offset) — you need its structure, phase list, and current checkbox state
 - Identify the first unchecked phase (or the phase the user specified)
 - If no plan path was provided, ask for one and wait
+
+## Approval gate
+
+Before delegating anything, check the plan's frontmatter `status`. A `draft` plan is not built until a person approves it. Other values, or no `status`, carry on.
+
+For a `draft` plan, read the decision records in its `decisions:` list and its `tech_spec`, then ask with AskUserQuestion, naming the plan, every record still `proposed`, and the spec if it is `draft`:
+- **Approve and build**
+- **Stop**
+
+Only a person's answer approves. If AskUserQuestion is unavailable or gets no reply, or the run was told to take recommended options, stop without changing any file and report what needs review.
+
+On approval, use `Edit` to set the plan and a `draft` spec to `approved`, and each `proposed` record in that list to `accepted`, adding `user` to its `decision-makers`. If an accepted record has a `supersedes`, set the old record's `status` to `superseded`.
 
 ## Per-Phase Loop
 

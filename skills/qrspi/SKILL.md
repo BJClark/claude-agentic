@@ -36,7 +36,7 @@ When a TICKET-ID is provided:
 
 1. **Read or note the state file** at `thoughts/shared/qrspi/<ticket>.md`. If the file doesn't exist yet, it will be created after the first stage completes. Do not create it prematurely — the directory is created at runtime by the first write.
 
-2. **Check the halt flag first.** If the state file exists and `halt` is non-null, surface the halt reason to the user and stop. Do not proceed to the state machine. Instruct the user to reset it (see Troubleshooting below).
+2. **Check the halt flag first.** If `halt` is `awaiting-approval`, re-read the plan (see **In Plan**): when its status is no longer `draft`, set `halt: null` and continue. Otherwise, if the state file exists and `halt` is non-null, surface the halt reason to the user and stop. Do not proceed to the state machine. Instruct the user to reset it (see Troubleshooting below).
 
 3. **Fetch the current Linear status** for the ticket using MCP tools. Present:
    ```
@@ -130,6 +130,8 @@ On confirmation: Invoke the `create-plan` skill, passing the ticket ID. `create-
 
 ### In Plan → `implement-plan`
 
+**Approval check, before the gate and before every other `implement-plan` dispatch.** Locate the plan (`plans/`, `thoughts/shared/plans/`) and read its frontmatter `status`. If it is `draft`, don't dispatch: set `halt: awaiting-approval`, write the state file, and report the plan path, its `tech_spec`, and any `proposed` decision records it lists. Tell the user to run `/implement-plan <plan path>`, which asks them to approve. Never set `approved` from this skill.
+
 Gate first:
 - **Gate — implement-plan**: I'm about to invoke `implement-plan` for `[TICKET-ID]`. This will implement the next unchecked phase of the plan, delegating code changes to the `developer` subagent. Proceed?
 - Options: *Yes, run implement-plan*, *Specify a plan file path*, *Pause QRSPI*, *Stop*
@@ -190,7 +192,7 @@ updated: 2026-05-30
 - `last_status`: The Linear status at the end of the last run (re-fetched after stage completes).
 - `last_stage`: The stage skill dispatched last run (e.g. `research-codebase`, `tech-spec`, `create-plan`).
 - `attempt_count`: Consecutive times the same stage has been dispatched without Linear status advancing. Reset to `0` when status advances.
-- `halt`: `null` | `needs-user` | `blocked` | `terminal`. Any non-null value stops the loop.
+- `halt`: `null` | `needs-user` | `blocked` | `awaiting-approval` | `terminal`. Any non-null value stops the loop; `awaiting-approval` clears itself once the plan is approved.
 - `updated`: ISO date of last write (`YYYY-MM-DD`).
 
 After a stage completes successfully: re-fetch Linear status, write the state file with updated fields, update the tab status (see **Tab status**), and end the turn cleanly.
@@ -201,7 +203,7 @@ The `/loop` mechanism re-invokes this skill automatically and has no built-in tr
 
 **Check these conditions in order, before dispatching any stage:**
 
-1. **Halt flag set**: If `halt` is non-null in the state file, surface the halt reason to the user and stop. Do not run any stage.
+1. **Halt flag set**: If `halt` is non-null in the state file, surface the halt reason to the user and stop. Do not run any stage. The exception is `awaiting-approval` once the plan is no longer `draft`.
 
 2. **Anti-loop guard**: If `last_stage == <stage you are about to dispatch>` AND the Linear status has not changed from `last_status` → increment `attempt_count`. If `attempt_count >= 2`, set `halt: blocked`, write the state file, and surface: "Stage `[stage]` has been dispatched twice without the ticket advancing from `[status]` — halting to avoid a loop. Inspect the stage's output or the state file, then reset `halt: null` to resume." Stop.
 
