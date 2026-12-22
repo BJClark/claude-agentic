@@ -54,6 +54,20 @@ Do not fetch the ticket again when its text is in the prompt.
 
 Tool permissions come from the runner (`--permission-mode bypassPermissions`), not from a skill's `allowed-tools`. A skill whose `allowed-tools` has no `Bash(git *)` can still commit in factory mode.
 
+## Plan gate
+
+The gate sits between `create-plan` and `implement-plan`. A person approves; the orchestrator records the approval. No stage skill does either: a skill cannot tell whether a person approved.
+
+If the person overrules a recommended option or asks for changes, that is not an approval. The orchestrator runs the stage that owns the question again with the answer in `<prior-answers>`, runs `create-plan` again if that stage was `tech-spec`, and returns to the gate.
+
+When the person approves, the orchestrator makes these frontmatter edits in one commit on the ticket branch, before it starts `implement-plan`:
+
+1. The plan, and the spec in its `tech_spec` if that is `draft`: `status: approved`.
+2. Each `proposed` record in the plan's `decisions` list, and the spec's `decision` record if it is `proposed`: `status: accepted`, with the approver added to `decision-makers`.
+3. Each record named in the `supersedes` of a record accepted in item 2: `status: superseded`.
+
+If that commit fails, the orchestrator does not start `implement-plan`.
+
 ## StageResult
 
 The last thing in the final message is exactly one fenced `json` block holding the StageResult. Nothing follows it. Put no other `json` fence in the final message. Emit it on every path, including failure.
