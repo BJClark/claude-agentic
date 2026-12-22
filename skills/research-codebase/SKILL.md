@@ -51,7 +51,7 @@ Substitutions for this skill:
 - **Step 8**: skip.
 - **`needs_spec`**: you decide it. Set `true` when the ticket adds or changes a public API, event or CLI surface; adds storage, a service or a hard-to-swap dependency; needs a data migration with a backfill; cuts across more than one package or bounded context; or leaves two or more genuinely different approaches whose difference is expensive to reverse. Set `false` when the research shows one evident approach that follows an existing pattern. When unsure, set `true`. Give the reason in one sentence of `summary`. The decision lives only in the StageResult: the research document still describes what exists and evaluates nothing.
 
-Blocking questions: none. `questions` is always `[]`. If no research topic can be told from the prompt, end with `status: "failed"`.
+Blocking questions: none. `questions` is always `[]`. If no research topic can be told from the prompt, end with `status: "failed"` and `needs_spec: false`: the "when unsure" default applies only to a ticket that was researched.
 
 ## Research Process
 

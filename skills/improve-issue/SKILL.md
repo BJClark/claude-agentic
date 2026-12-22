@@ -48,7 +48,7 @@ Substitutions for this skill:
 
 Blocking questions (end with `status: "needs_input"`, after committing the enrichment file with what is known):
 
-- `improve-issue.split`: the size check says the ticket is larger than one sprint. Options: the split you recommend, then keeping it whole.
+- `improve-issue.split`: the size check says the ticket is larger than one sprint. Options: the split you recommend, then keeping it whole. Raise it alone: stop after the size check, with no other question and no `Assumed:` lines about the parts, which are worked out once the split is decided.
 - `improve-issue.problem`: the problem or the desired outcome cannot be told from the ticket.
 - `improve-issue.acceptance`: acceptance criteria are missing, and two or more readings would lead to different implementations.
 - `improve-issue.type`: the ticket type is ambiguous, and the candidate types select different checklist items.

@@ -55,7 +55,7 @@ Substitutions for this skill:
 
 - **Input (Linear Ticket Detection)**: the ticket text is in the prompt's untrusted-data block. Read `research/tickets/<TICKET-ID>.md`, the research doc and the tech spec from the branch.
 - **Step 1, item 5 and Step 2**: do not present and wait. Approach, priority and scope come from the tech spec when there is one; otherwise take the option you would recommend. Scope is what the acceptance criteria ask for and no more.
-- **Step 3**: inherit the spec's decisions. For each remaining costly-to-reverse decision, take the recommended option, record it in the plan's Technical Decisions section as `Decided by the factory; confirm at plan approval`, and add it to `questions[]`.
+- **Step 3**: inherit the spec's decisions. For each remaining costly-to-reverse decision, take the recommended option, record it in the plan's Technical Decisions section as `Decided by the factory; confirm at plan approval`, and add it to `questions[]` with the id `create-plan.decision-<slug>`.
 - **Step 4, item 6 and Step 6**: skip. The human reviews the committed plan at the plan gate.
 - **Step 5**: write `plans/YYYY-MM-DD-<ticket-id>-<slug>.md` (never `thoughts/`), or update the plan an earlier run committed for this ticket. Commit it and list it in `artifacts[]` with kind `plan`. Keep the Manual Verification lists: a human works through them on the PR.
 - **Step 7**: skip. `needs_spec` is `false`.
