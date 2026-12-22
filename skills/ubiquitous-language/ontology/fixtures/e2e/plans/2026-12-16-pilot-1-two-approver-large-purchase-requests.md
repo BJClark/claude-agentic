@@ -142,7 +142,7 @@ def required_approvals(order: PurchaseRequest) -> int:
 
 
 def approve(order: PurchaseRequest, reviewer: str) -> None:
-    if order.status \!= "pending":
+    if order.status != "pending":
         raise ValueError("order is not pending")
     if reviewer == order.requester:
         raise ValueError("requester cannot review their own order")
@@ -195,7 +195,7 @@ Add a status guard to `submit` (`billing/approvals.py:4-5`).
 
 ```python
 def submit(order: PurchaseRequest) -> None:
-    if order.status \!= "draft":
+    if order.status != "draft":
         raise ValueError("only a draft Purchase Request can be submitted")
     order.status = "pending"
 ```

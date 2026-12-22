@@ -38,7 +38,7 @@ The approval code never reads `amount_cents` (`billing/models.py:8`), so one app
 Key findings:
 - One approval moves any request to `approved` (`billing/approvals.py:13-14`). A second `approve` then raises `order is not pending` (`billing/approvals.py:9-10`). Confirmed by running it on a 2,000,000-cent request.
 - `submit` has no status guard (`billing/approvals.py:4-5`) and keeps existing approvals. After approve, submit, approve with the same reviewer, `approvals` holds `bo` twice. Confirmed by running it.
-- The only identity rule is `reviewer \!= order.requester`, an exact string comparison (`billing/approvals.py:11`).
+- The only identity rule is `reviewer != order.requester`, an exact string comparison (`billing/approvals.py:11`).
 - No caller of `submit` or `approve` exists in the repo outside the one test (`tests/test_approvals.py:7-8`).
 
 ## Detailed Findings
