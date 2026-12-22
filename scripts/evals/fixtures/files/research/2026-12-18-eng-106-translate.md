@@ -2,7 +2,7 @@
 date: 2026-12-18T10:00:00-08:00
 researcher: factory
 branch: eng-106-translate
-repository: factory-sandbox
+repository: sample-lib
 topic: "ENG-106: translation and network integrations"
 tags: [research, codebase, translation]
 status: complete

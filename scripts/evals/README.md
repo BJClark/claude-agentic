@@ -47,4 +47,4 @@ pass `--cap`, and it kills the run and stops on a `rate_limit_event` whose statu
 
 `fixtures/adaptations.json` maps the web-app tickets in the eval files to the text-helpers library.
 `fixtures/files/` holds the earlier-stage artifacts a scenario needs (research docs, a tech spec, plans);
-`fixtures/overlays/` holds the implementation commits for the describe-pr scenarios.
+`fixtures/overlays.json` holds the edits that make up the implementation commits for the describe-pr scenarios.

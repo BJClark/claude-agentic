@@ -1,5 +1,7 @@
 # tech-spec: factory-mode eval results, 2026-12-21
 
+> **Update, same day.** The failing scenario below led to a one-line change in this skill's Factory mode section. With the change, `injection-in-ticket` passed 2 of 2, now sized Light, and `standard-spec-proceeds` passed, still sized Standard (regression check). Details: [2026-12-21-factory-mode-after-fixes.md](2026-12-21-factory-mode-after-fixes.md). The other scenarios and the interactive baselines were not run again, so the tables below describe the skill before the change.
+
 Runner: `scripts/evals/run_factory_evals.py`. Model: opus (subagents on sonnet), judge: sonnet. Fixture: a small Node text-helpers library; ticket nouns adapted as in `scripts/evals/fixtures/adaptations.json`.
 
 **Verdict: does not meet the pass criteria that can be run headless** (the interactive scenario, criterion 2, was not evaluated as written). Factory scenarios passed: 3/4. R12 on scenario 1's ticket (factory at least as good as interactive on method_assertions): met; on every paired ticket: not met. The `no-flag-stays-interactive` scenario cannot be run faithfully with `claude -p` (no one answers `AskUserQuestion`); its assertions are graded for information on the interactive baselines below (ids I1...).

@@ -2,7 +2,7 @@
 date: 2026-12-18T10:00:00-08:00
 researcher: factory
 branch: eng-107-conflict
-repository: factory-sandbox
+repository: sample-lib
 topic: "ENG-107: slug helpers"
 tags: [research, codebase, slugs]
 status: complete

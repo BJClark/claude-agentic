@@ -308,7 +308,7 @@ def install_skills(repo):
     shutil.copy(ROOT / "references" / "FACTORY_MODE.md", repo / ".claude" / "references" / "FACTORY_MODE.md")
     # Keep the tree clean whatever the fixture repo already tracks.
     exclude = []
-    for line in git(repo, "status", "--porcelain", "--untracked-files=all").splitlines():
+    for line in sh(["git", "status", "--porcelain", "--untracked-files=all"], cwd=repo).stdout.splitlines():
         code, path = line[:2], line[3:]
         if code == "??":
             exclude.append("/" + path)
@@ -372,7 +372,15 @@ exit 0
             commit_files(repo, [fixture], "fixture: artifact the earlier run should have committed")
             notes.append(f"parent run committed nothing matching {pattern}; fixture {fixture} substituted")
     for ov in setup.get("overlays", []):
-        shutil.copytree(FIX / "overlays" / ov, repo, dirs_exist_ok=True)
+        for op in json.loads((FIX / "overlays.json").read_text())[ov]:
+            f = repo / op["file"]
+            text = f.read_text()
+            if "append" in op:
+                text += op["append"]
+            else:
+                assert op["replace"][0] in text, f"overlay {ov}: {op['replace'][0]!r} not found in {op['file']}"
+                text = text.replace(op["replace"][0], op["replace"][1], 1)
+            f.write_text(text)
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", OVERLAY_MSG[ov])
     if setup.get("push"):
@@ -996,7 +1004,8 @@ def cmd_run(args):
 # ---------------------------------------------------------------- report
 
 def redact(s):
-    s = s.replace(CFG.get("sandbox") or "\0", "<scratch-repo>").replace(str(pathlib.Path.home()), "~")
+    sandbox = CFG.get("sandbox") or "\0/\0"
+    s = s.replace(sandbox, "<scratch-repo>").replace(sandbox.split("/")[-1], "sample-lib").replace(str(pathlib.Path.home()), "~")
     return s.replace("|", "\\|").replace("\n", " ")
 
 
@@ -1056,6 +1065,8 @@ def r12(grades, skill):
         both = [k for k in fm if fm[k] in ("pass", "fail") and bm.get(k) in ("pass", "fail")]
         pairs.append((sid, sum(fm[k] == "pass" for k in both), sum(bm[k] == "pass" for k in both), len(both), status_of(f)))
     ok = lambda p: p[1] is not None and p[1] >= p[2]
+    if any(p[1] is None for p in pairs):
+        return pairs, None, None
     return pairs, ok(pairs[0]), all(ok(p) for p in pairs)
 
 
@@ -1067,17 +1078,19 @@ def cmd_report(args):
         grades, cost, wall = collect(skill)
         if not grades:
             continue
-        fac = [s for s in data["scenarios"] if s["mode"] == "factory"]
+        fac = [s for s in data["scenarios"] if s["mode"] == "factory" and (not args.partial or s["id"] in grades)]
         passed = [s["id"] for s in fac if grades.get(s["id"], {}).get("verdict") == "pass"]
         pairs, met, met_all = r12(grades, skill)
         ships = len(passed) == len(fac) and met
+        word = lambda v: "not evaluated in this session" if v is None else ("met" if v else "not met")
         L = [f"# {skill}: factory-mode eval results, {date}", "",
              f"Runner: `scripts/evals/run_factory_evals.py`. Model: {MODEL[skill]} (subagents on sonnet), judge: sonnet. "
              f"Fixture: a small Node text-helpers library; ticket nouns adapted as in `scripts/evals/fixtures/adaptations.json`.", "",
-             f"**Verdict: {'meets' if ships else 'does not meet'} the pass criteria that can be run headless** "
-             "(the interactive scenario, criterion 2, was not evaluated as written). Factory scenarios passed: "
+             (f"**Partial re-run ({CFG['session']}): only the scenarios listed were run.** " if args.partial else
+              f"**Verdict: {'meets' if ships else 'does not meet'} the pass criteria that can be run headless** "
+              "(the interactive scenario, criterion 2, was not evaluated as written). ") + "Factory scenarios passed: "
              f"{len(passed)}/{len(fac)}. R12 on scenario 1's ticket (factory at least as good as interactive on "
-             f"method_assertions): {'met' if met else 'not met'}; on every paired ticket: {'met' if met_all else 'not met'}. "
+             f"method_assertions): {word(met)}; on every paired ticket: {word(met_all)}. "
              "The `no-flag-stays-interactive` scenario cannot be run faithfully with `claude -p` (no one answers "
              "`AskUserQuestion`); its assertions are graded for information on the interactive baselines below (ids I1...).", "",
              "| Scenario | Verdict | Attempts (valid) | StageResult status | Cost, run + judge (last attempt) | Wall |", "|---|---|---|---|---|---|"]
@@ -1124,7 +1137,7 @@ def cmd_report(args):
             for c in g["checks"]:
                 L.append(f"| {c['id']} | {redact(c['assertion'])} | {c['by']} | {c['verdict']} | {redact(c['reason'] or '')} |")
             L.append("")
-        out = ROOT / "skills" / skill / "evals" / "results" / f"{date}-factory-mode.md"
+        out = ROOT / "skills" / skill / "evals" / "results" / f"{date}-factory-mode{args.suffix}.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("\n".join(L) + "\n")
         fails = []
@@ -1141,7 +1154,7 @@ def cmd_report(args):
          "|---|---|---|---|---|---|---|---|"]
     for skill, p, n, met, met_all, pairs, cost, wall, fails in summary:
         mp = ", ".join(f"{a}/{b} of {k}" if a is not None else "missing" for _, a, b, k, _ in pairs)
-        S.append(f"| {skill} | {MODEL[skill]} | {p}/{n} | {'yes' if met else 'no'} | {'yes' if met_all else 'no'} | {mp} | ${cost:.2f} | {wall / 60:.0f} min |")
+        S.append(f"| {skill} | {MODEL[skill]} | {p}/{n} | {'-' if met is None else 'yes' if met else 'no'} | {'-' if met_all is None else 'yes' if met_all else 'no'} | {mp} | ${cost:.2f} | {wall / 60:.0f} min |")
     S += ["", f"Total: ${sum(r[6] for r in summary):.2f} at list price (stage runs and judges, every attempt), "
           f"{sum(r[7] for r in summary) / 60:.0f} minutes of stage run time summed over runs.", "",
           "## Failing scenarios", ""]
@@ -1149,7 +1162,7 @@ def cmd_report(args):
         S += row[8]
     if not any(row[8] for row in summary):
         S.append("None.")
-    out = ROOT / "evals" / "results" / f"{date}-factory-mode-summary.md"
+    out = ROOT / "evals" / "results" / f"{date}-factory-mode{args.suffix}-summary.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     extra = out.with_name(out.stem + ".notes.md")
     out.write_text("\n".join(S) + "\n" + (("\n" + extra.read_text()) if extra.exists() else ""))
@@ -1187,6 +1200,8 @@ def main():
     r.add_argument("--no-judge", action="store_true")
     rp = sub.add_parser("report")
     rp.add_argument("--date", default=datetime.date.today().isoformat())
+    rp.add_argument("--suffix", default="", help="added to the result file names, e.g. -after-fixes")
+    rp.add_argument("--partial", action="store_true", help="the session re-ran a subset: list only what ran")
     sub.add_parser("cleanup")
     args = ap.parse_args()
     CFG.update(session=args.session, sandbox=args.sandbox, settings=args.settings, schema=args.schema,

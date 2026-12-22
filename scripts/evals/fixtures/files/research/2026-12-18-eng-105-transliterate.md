@@ -2,7 +2,7 @@
 date: 2026-12-18T10:00:00-08:00
 researcher: factory
 branch: eng-105-transliterate
-repository: factory-sandbox
+repository: sample-lib
 topic: "ENG-105: text helpers and non-ASCII input"
 tags: [research, codebase, unicode]
 status: complete

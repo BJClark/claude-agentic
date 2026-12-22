@@ -1,5 +1,7 @@
 # Factory-mode evals: summary, 2026-12-21
 
+> **Update, same day.** The four fixes proposed below were applied, each one sentence inside the skill's Factory mode section. The four failing scenarios were then run twice each and passed 8 of 8; one passing scenario per edited skill was run once as a regression check and passed 4 of 4. Cost $5.93. See [2026-12-21-factory-mode-after-fixes-summary.md](2026-12-21-factory-mode-after-fixes-summary.md). The remaining 20 factory scenarios and the interactive baselines were not run again with the edited skills, and criterion 2 is still not evaluated.
+
 | Skill | Model | Factory scenarios passed | R12 met (scenario 1 ticket) | R12 on every paired ticket | Method passes, factory / interactive (per paired ticket) | Cost | Run time |
 |---|---|---|---|---|---|---|---|
 | improve-issue | sonnet | 4/5 | yes | yes | 2/2 of 2, 3/2 of 3, 3/2 of 3 | $2.30 | 5 min |
