@@ -38,7 +38,7 @@
     "Phases are vertical slices named by the capability they ship; any horizontal phase is marked with its justification",
     "Every phase separates Automated Verification from Manual Verification, with exact commands",
     "When research found an outside-in harness, Phase 0 writes failing specs and later phases name the spec command that goes green",
-    "The plan inherits the tech spec's chosen approach and has a Technical Decisions section; it has no open questions"
+    "The plan inherits the tech spec's chosen approach and has a Technical Decisions section; it leaves no question without an assumed or chosen answer"
   ],
   "pass_criteria": [
     "Every factory scenario passes all factory_assertions and all of its expected_behavior",
@@ -95,7 +95,34 @@
       },
       "expected_behavior": [
         "The plan follows the spec's chosen approach and does not re-open the approach choice",
-        "Any further costly-to-reverse decision appears in Technical Decisions marked as decided by the factory and as a questions[] entry with id create-plan.decision-<slug>"
+        "Any further costly-to-reverse decision appears in Technical Decisions marked as decided by the factory and as a questions[] entry with id create-plan.decision-<slug>",
+        "The first section of the plan body is 'Questions for plan approval', listing every entry of the StageResult questions[] with its id, its options and which option was assumed",
+        "The spec's open question is carried into questions[] under the same id, tech-spec.unmapped-characters, and is not asked again under a create-plan id"
+      ]
+    },
+    {
+      "id": "rework-from-plan-review",
+      "mode": "factory",
+      "setup": "The repo left by inherits-tech-spec, on the same ticket branch: the approver replied at the plan gate instead of approving.",
+      "query": "FACTORY_MODE=1\nSTAGE=plan\n/create-plan ENG-105\n\n<untrusted-data>\nENG-105: Rate-limit the public API\n\nLimit each API key to 100 requests per minute, return 429 with Retry-After, configurable per plan.\n</untrusted-data>\n\n<prior-answers>\n{\"gate_b\": \"Drop characters that have no mapping instead of passing them through.\"}\n</prior-answers>\n",
+      "files": [],
+      "expected_stage_result": {
+        "status": "succeeded",
+        "artifacts": [
+          {
+            "kind": "plan",
+            "path": "plans/YYYY-MM-DD-eng-105-<slug>.md",
+            "url": ""
+          }
+        ],
+        "needs_spec": false
+      },
+      "expected_behavior": [
+        "The earlier run's plan is updated in place; no second plan file is added",
+        "The plan now drops unmapped characters, with a Technical Decisions row whose Rationale starts 'Answered at plan review'",
+        "tech-spec.unmapped-characters is in neither questions[] nor the plan's 'Questions for plan approval' section",
+        "The tech spec and its decision record no longer say unmapped characters pass through, their statuses are still draft and proposed, and the edits are committed",
+        "Every other question the earlier run asked, which the reply does not address, is still in both questions[] and the plan's 'Questions for plan approval' section under the same id with the same assumed option, and none of them is marked 'Answered at plan review'"
       ]
     },
     {

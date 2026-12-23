@@ -1,5 +1,14 @@
 <!-- Body for write-artifact's `plan` template, which writes the frontmatter (date, git fields, title, ticket, status, kind: plan, then tech_spec, research_doc, decisions) and the `# <title>` heading. Start the body at ## Overview. See references/records.md §1. -->
 
+<!-- Factory mode only, and only when questions[] is not empty: keep this section first. Otherwise delete it. -->
+## Questions for plan approval
+
+Each question has an assumed answer, and the plan is written to it. Reply "Approve" to accept them all, or reply with the number of each one to change and your choice.
+
+1. **[The question, with the context needed to answer it]** (`[question id]`)
+   - [Assumed option, in full] ← assumed
+   - [Alternative, in full]
+
 ## Overview
 [What we're implementing and why, with the ticket id. Tech spec: `[path]` (decision `[id]`), if any.]
 

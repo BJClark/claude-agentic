@@ -60,6 +60,6 @@ Shape:
 
 ## Open questions
 
-| Question | Owner | Forcing function |
-|---|---|---|
-| Should unmapped characters be dropped rather than passed through? | Ticket requester | Decide before the first release that documents the behaviour |
+| Id | Question | Options (assumed first) | Owner | Forcing function |
+|---|---|---|---|---|
+| `tech-spec.unmapped-characters` | What should happen to a character with no mapping, for example a Chinese character in a title? Passing it through keeps the text readable but the output is not pure ASCII. | Pass it through unchanged / Drop it from the output | Ticket requester | Decide before the first release that documents the behaviour |

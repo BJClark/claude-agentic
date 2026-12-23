@@ -15,6 +15,9 @@ python3 -I scripts/evals/run_factory_evals.py report                            
 python3 -I scripts/evals/run_factory_evals.py cleanup                                   # close PRs, delete branches
 ```
 
+The settings file needs `"disableAllHooks": true` if your user settings define hooks: the runner labels any
+run with a hook event `harness-error`.
+
 ## What a run does
 
 1. Clones the scratch repo into `~/.cache/skill-evals/<skill>-workspace/factory-mode/<session>/<scenario>/a<N>/repo`

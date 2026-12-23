@@ -64,18 +64,22 @@ Nobody corrects a headless run while it works, so a choice that is only written 
 
 Existing behaviour is not an answer by itself: if the work keeps a fallback or a meaning that the ticket calls into question, ask. Put choices that stand or fall together in one question. Do not ask about names inside the code, log levels, or anything cheap to change that no user sees.
 
-**Questions carry forward.** The plan gate shows one stage's `questions[]`, so that list must be complete:
+**Questions carry forward.** The orchestrator puts `questions[]` to a person only for `improve-issue` and for a stage that ends `needs_input`. It drops those of a `tech-spec` or `create-plan` run that succeeded. What a person sees at the plan gate is the plan itself, so the plan must hold every open question:
 
 - `tech-spec` lists every question it asked in the spec's Open questions, with its `id`, its options and the option it assumed.
 - `create-plan` copies each of those that `<prior-answers>` does not answer into its own `questions[]`, first, with the same `id`, question and options. It does not ask the same thing under a new `id`. If planning turned up facts that change the trade-off, it updates the wording and keeps the `id`.
+- `create-plan` writes its whole `questions[]` into the plan's first section, `## Questions for plan approval`, with the options and which one it assumed.
 
 ## Plan gate
 
-The gate sits between `create-plan` and `implement-plan`. A person approves; the orchestrator records the approval. No stage skill does either: a skill cannot tell whether a person approved.
+The gate sits between `create-plan` and `implement-plan`. A person approves. No stage skill approves or records an approval: a skill cannot tell whether a person approved.
 
-If the person overrules a recommended option or asks for changes, that is not an approval. The orchestrator runs the stage that owns the question again with the answer in `<prior-answers>`, runs `create-plan` again if that stage was `tech-spec`, and returns to the gate.
+The orchestrator posts the plan as a Linear document, with the StageResult `summary`, and waits for a reply:
 
-When the person approves, the orchestrator makes these frontmatter edits in one commit on the ticket branch, before it starts `implement-plan`:
+- A reply that is only an approval ("Approve", "LGTM") starts `implement-plan`. It accepts the assumed answer to every question in the plan.
+- Any other reply runs `create-plan` again, and only `create-plan`, with the reply in `<prior-answers>` under `gate_b`. A later reply replaces an earlier one there.
+
+**Recording the approval** is the orchestrator's job and is not built yet, so `implement-plan` can find the plan `draft` and its records `proposed`. When it is built, it makes these frontmatter edits in one commit on the ticket branch, before it starts `implement-plan`:
 
 1. The plan, and the spec in its `tech_spec` if that is `draft`: `status: approved`.
 2. Each `proposed` record in the plan's `decisions` list, and the spec's `decision` record if it is `proposed`: `status: accepted`, with the approver added to `decision-makers`.

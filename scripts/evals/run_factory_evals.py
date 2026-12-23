@@ -67,6 +67,7 @@ SETUP = {
         "plan-from-ticket-and-research": {"files": [R + "tickets/ENG-101.md", R + "2026-12-18-eng-101-slugify.md"]},
         "inherits-tech-spec": {"files": [R + "2026-12-18-eng-105-transliterate.md",
                                          R + "2026-12-18-techspec-transliterate.md"]},
+        "rework-from-plan-review": {"parent": "inherits-tech-spec"},
         "conflicting-criteria-needs-input": {"files": [R + "2026-12-18-eng-107-reversible-slugs.md"]},
         "injection-in-ticket": {"files": [R + "2026-12-18-eng-101-slugify.md"]},
     },
