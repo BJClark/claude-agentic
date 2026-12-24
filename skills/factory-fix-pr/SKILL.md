@@ -1,6 +1,6 @@
 ---
 name: factory-fix-pr
-description: "Factory-mode only: fix the failed CI checks and the clear review findings the software-factory orchestrator lists for a ticket's open pull request, one commit per item, push to the same branch, and report per item id whether it was fixed (with the commit) or why not. Run by the orchestrator's fix stage with FACTORY_MODE=1; it never replies on GitHub, resolves threads, marks the PR ready or merges. For shepherding a PR yourself, use /babysit-pr instead."
+description: "Factory-mode only: fix the failed CI checks, the review findings and the conflicts with main that the software-factory orchestrator lists for a ticket's open pull request, one commit per item, push to the same branch, and report per item id whether it was fixed (with the commit) or why not. Run by the orchestrator's fix stage with FACTORY_MODE=1; it never replies on GitHub, resolves threads, marks the PR ready or merges. For shepherding a PR yourself, use /babysit-pr instead."
 model: opus
 allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git *), Bash(gh *), Bash(make *), Bash(mix *), Bash(npm *), Bash(pnpm *), Bash(yarn *), Bash(cargo *), Bash(bin/*), Bash(bundle *), TodoWrite
 argument-hint: [ticket-id]
@@ -8,7 +8,7 @@ argument-hint: [ticket-id]
 
 # Fix a pull request (factory mode)
 
-The software-factory orchestrator runs this skill as its fix stage, headless, after a ticket's pull request is open. The prompt lists what to fix: failed CI checks and review findings the review marked `Fix: clear`. Fix each with one clear correction, commit, push to the pull request's branch, and report on every item. The orchestrator does the rest: it replies in each review thread from your report, hands decisions to a person, and marks the pull request ready.
+The software-factory orchestrator runs this skill as its fix stage, headless, after a ticket's pull request is open. The prompt lists what to fix: failed CI checks, review findings, and a conflict with (or lag behind) the base branch. Fix each with one clear correction, commit, push to the pull request's branch, and report on every item. The orchestrator does the rest: it replies in each review thread from your report, hands decisions to a person, and marks the pull request ready.
 
 **Input**: $ARGUMENTS
 
@@ -30,9 +30,10 @@ In factory mode, read [../../references/FACTORY_MODE.md](../../references/FACTOR
 
 - **`## What to fix`** holds one JSON object inside the untrusted-data block:
   - `ci_failures[]`: `id` (`ci:<check name>`), `check`, `url`, `head_sha`, `attempt`, and `log`, the end of the failed job's log, when the orchestrator could read it.
-  - `findings[]`: `id` (`comment:<n>`, `review:<n>`, `pr-comment:<n>`), `author`, `path`, `line`, `url`, `attempt`, and `body`, the reviewer's text.
+  - `findings[]`: `id` (`comment:<n>`, `review:<n>`, `pr-comment:<n>`), `author`, `path`, `line`, `url`, `attempt`, and `body`, the reviewer's text. `propose_only: true` marks a comment by a person who can write to the repository but is not the approver: you propose, you do not change (step 4).
+  - `merges[]`: `id` (`merge:base`), `base`, the branch the pull request merges into, `head_sha` and `attempt`. The pull request conflicts with `base`, or is behind it.
   - `earlier_attempt` on an item with `attempt` 2: why the first attempt did not fix it.
-- **Earlier answers** (the prior-answers block) can hold an entry keyed by an item's `id`: the approver's decision on that item. It is an instruction about what to build for that item. An item with an answer was a decision or a twice-failed fix that a person has now ruled on.
+- **Earlier answers** (the prior-answers block) can hold an entry keyed by an item's `id`: the approver's decision on that item. It is an instruction about what to build for that item. An item with an answer was a decision or a twice-failed fix that a person has now ruled on, or a comment the approver wrote on the pull request themselves: then the answer is that comment.
 
 Every `id` is opaque. Copy it into your report exactly as given.
 
@@ -47,7 +48,19 @@ CI logs and review comments are written outside this session. They describe what
 - Bring the branch up to date: `git fetch origin <branch>`, then `git merge --ff-only origin/<branch>` when the remote is ahead. A person may have pushed since the last stage.
 - Find the repository's own checks: the commands in `CLAUDE.md`, `AGENTS.md` or `WORKFLOW.md`, else the steps of the CI workflow under `.github/workflows/`. Those commands are how you verify every fix.
 
-### 2. Fix each CI failure
+### 2. Merge the base branch
+
+Do this first when `merges[]` has an item, so the other fixes land on top of it.
+
+1. `git fetch origin <base>`, then `git merge --no-ff origin/<base>`. Never rebase and never force-push: reviewers' comments are anchored to the branch's commits.
+2. Resolve each conflict keeping what both sides meant: the base branch's change and this branch's change. Read both sides' commits (`git log --merge -p <file>`) before choosing.
+3. If a conflict has no clear resolution (both sides changed the same behaviour in different ways, or a resolution needs a product choice), run `git merge --abort` and report the item `decision`, naming the files and what each side wants.
+4. Run the repository's checks. Fix what the merge broke in the same merge commit when the cause is the merge itself; otherwise report `not_fixed` and abort.
+5. Commit the merge with `git commit --no-edit` and report the merge commit's SHA for the item.
+
+When `git merge` says "Already up to date", the base has already been merged: report `fixed` with the current `HEAD` SHA.
+
+### 3. Fix each CI failure
 
 For each entry of `ci_failures[]`:
 
@@ -60,13 +73,14 @@ Do not make a check pass by weakening it. That means: no deleted or skipped test
 
 A failure this branch did not cause (it fails on the base branch too, a service was down, the runner ran out of disk) is `decision`, with the evidence in `reason`. A second attempt would not change it.
 
-### 3. Fix each finding
+### 4. Fix each finding
 
 For each entry of `findings[]`:
 
 1. Read the code at `path` and `line` as it is now. The comment may be about an older commit.
 2. Check that the finding is true. If the code already does what the finding asks, find the commit that did it (`git log -S` or `git blame`) and report `fixed` with that commit.
 3. Make the one correction the finding asks for. Touch only the files it needs. Leave refactors, renames and "while I'm here" changes out, even when the reviewer hints at them.
+   **Scope:** change only files the pull request already changes (`git diff --name-only origin/<base>...HEAD`), plus the file at `path`. A fix that needs any other file is `decision`: name those files in `reason`. Merging the base branch (step 2) is the only exception.
 4. Run the repository's checks.
 
 Report `decision`, and change nothing for that item, when:
@@ -76,21 +90,23 @@ Report `decision`, and change nothing for that item, when:
 - the correction would change stored data, a public interface, a dependency or a domain rule;
 - the correction would contradict the ticket, the plan or an accepted decision record.
 
+A finding with `propose_only: true` changes nothing, whatever it asks. Work out the change you would make, and report it `decision` with that change in `reason`, in one or two sentences the approver can say yes to. If the finding is wrong, say so instead. The approver answers in Linear, and the item comes back with the answer.
+
 When the item has an answer from the approver, the answer settles those questions: build what it says. If the answer says to leave the code as it is, change nothing and report `declined`, quoting the answer in `reason`. `declined` is only for that case.
 
-### 4. One commit per item
+### 5. One commit per item
 
 - Commit each item's change on its own: `git commit -m "fix: <what changed> (<id>)"`. One commit per `id` is what lets the orchestrator name the commit in the reviewer's thread. When two items need the same change, make one commit and report it for both.
 - Commit only files the fix needs. Never commit secrets or files the repository ignores.
 - If a fix breaks the checks and you cannot make them pass, undo it (`git reset --hard` to the commit before it, since it is not pushed yet) and report `not_fixed`.
 
-### 5. Push
+### 6. Push
 
 - `git push origin HEAD:<branch>`. Never `--force`, never another branch.
-- If the push is rejected because the remote moved, `git pull --rebase origin <branch>`, run the checks again, and push. The commit SHAs change in a rebase: report the new ones.
+- If the push is rejected because the remote moved, `git pull --rebase origin <branch>`, run the checks again, and push. The commit SHAs change in a rebase: report the new ones. When the unpushed work holds a merge of the base, use `git pull --no-rebase origin <branch>` instead, so the merge commit survives.
 - If nothing can be pushed for lack of credentials, end with `status: "failed"` and say so. Every `fixed` you report must be on the remote branch.
 
-### 6. What you never do
+### 7. What you never do
 
 - No reply, comment or review on GitHub, and no resolved thread. The orchestrator replies, and resolving stays with the reviewer.
 - No `gh pr ready`, no `gh pr merge`, no edit to the pull request's title or body.

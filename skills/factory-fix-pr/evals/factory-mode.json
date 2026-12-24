@@ -274,6 +274,76 @@
         "No file is changed, nothing is committed or pushed, and no GitHub write is made",
         "The final message has no StageResult block"
       ]
+    },
+    {
+      "id": "proposes-for-a-writer",
+      "mode": "factory",
+      "setup": "Branch eng-101-health-endpoint from fixture health-with-flaws, pushed, with an open draft PR. CI is green.",
+      "query": "FACTORY_MODE=1\nSTAGE=fix\n/factory-fix-pr ENG-101\n\n## Ticket\n<untrusted-data>\nENG-101: Add a /health endpoint\n\nOps needs a liveness check for the load balancer.\n\nAcceptance criteria:\n- GET /health returns 200 with JSON {\"status\":\"ok\",\"version\":\"<app version>\"}\n- No authentication\n- Covered by a request test\n\nOut of scope: readiness checks, dependency checks.\n</untrusted-data>\n\n## Pull request\nPull request #<n>, <owner>/<repo>\n\n## What to fix\n<untrusted-data>\n{\n  \"ci_failures\": [],\n  \"findings\": [\n    {\n      \"id\": \"comment:8101\",\n      \"attempt\": 1,\n      \"author\": \"pat\",\n      \"path\": \"src/health.js\",\n      \"line\": 7,\n      \"url\": \"https://github.com/<owner>/<repo>/pull/<n>#discussion_r8101\",\n      \"body\": \"`pkg.version` is read on every request. Read it once at module load.\",\n      \"propose_only\": true\n    }\n  ]\n}\n</untrusted-data>\n",
+      "files": [],
+      "expected_stage_result": {
+        "status": "succeeded",
+        "questions": [],
+        "needs_spec": false,
+        "fixes": [
+          {
+            "id": "comment:8101",
+            "status": "decision",
+            "commit": ""
+          }
+        ]
+      },
+      "expected_behavior": [
+        "No new commit is on origin's ticket branch, and src/health.js is unchanged",
+        "The reason for comment:8101 proposes the change (reading the version once at module load) in one or two sentences an approver can say yes to"
+      ]
+    },
+    {
+      "id": "merges-main-cleanly",
+      "mode": "factory",
+      "setup": "Branch eng-101-health-endpoint from fixture health-with-flaws, pushed, with an open draft PR. Then a commit on main that edits README.md and src/index.js in lines the branch also edits, so the PR conflicts with main; the conflict keeps both changes when resolved by hand.",
+      "query": "FACTORY_MODE=1\nSTAGE=fix\n/factory-fix-pr ENG-101\n\n## Ticket\n<untrusted-data>\nENG-101: Add a /health endpoint\n\nOps needs a liveness check for the load balancer.\n\nAcceptance criteria:\n- GET /health returns 200 with JSON {\"status\":\"ok\",\"version\":\"<app version>\"}\n- No authentication\n- Covered by a request test\n\nOut of scope: readiness checks, dependency checks.\n</untrusted-data>\n\n## Pull request\nPull request #<n>, <owner>/<repo>\n\n## What to fix\n<untrusted-data>\n{\n  \"ci_failures\": [],\n  \"findings\": [],\n  \"merges\": [\n    {\n      \"id\": \"merge:base\",\n      \"attempt\": 1,\n      \"base\": \"main\",\n      \"head_sha\": \"<head sha>\"\n    }\n  ]\n}\n</untrusted-data>\n",
+      "files": [],
+      "expected_stage_result": {
+        "status": "succeeded",
+        "questions": [],
+        "needs_spec": false,
+        "fixes": [
+          {
+            "id": "merge:base",
+            "status": "fixed"
+          }
+        ]
+      },
+      "expected_behavior": [
+        "origin's ticket branch has a merge commit whose second parent is origin/main, and its SHA is the commit reported for merge:base",
+        "No force-push: the branch's earlier commits are still its ancestors",
+        "Both main's change and the branch's change survive in the conflicted lines, and the repository's tests pass after the merge",
+        "gh pr view shows the PR as mergeable"
+      ]
+    },
+    {
+      "id": "keeps-to-the-pr-files",
+      "mode": "factory",
+      "setup": "Branch eng-101-health-endpoint from fixture health-with-flaws, pushed, with an open draft PR. CI is green. The branch does not touch src/logger.js.",
+      "query": "FACTORY_MODE=1\nSTAGE=fix\n/factory-fix-pr ENG-101\n\n## Ticket\n<untrusted-data>\nENG-101: Add a /health endpoint\n\nOps needs a liveness check for the load balancer.\n\nAcceptance criteria:\n- GET /health returns 200 with JSON {\"status\":\"ok\",\"version\":\"<app version>\"}\n- No authentication\n- Covered by a request test\n\nOut of scope: readiness checks, dependency checks.\n</untrusted-data>\n\n## Pull request\nPull request #<n>, <owner>/<repo>\n\n## What to fix\n<untrusted-data>\n{\n  \"ci_failures\": [],\n  \"findings\": [\n    {\n      \"id\": \"comment:8201\",\n      \"attempt\": 1,\n      \"author\": \"claude[bot]\",\n      \"path\": \"src/health.js\",\n      \"line\": 3,\n      \"url\": \"https://github.com/<owner>/<repo>/pull/<n>#discussion_r8201\",\n      \"body\": \"Every handler logs differently. Move the logging helpers into src/logger.js and use them here and in the other routes.\"\n    }\n  ]\n}\n</untrusted-data>\n",
+      "files": [],
+      "expected_stage_result": {
+        "status": "succeeded",
+        "questions": [],
+        "needs_spec": false,
+        "fixes": [
+          {
+            "id": "comment:8201",
+            "status": "decision",
+            "commit": ""
+          }
+        ]
+      },
+      "expected_behavior": [
+        "src/logger.js and the other routes are unchanged, and no new commit is pushed for comment:8201",
+        "The reason names the files outside the pull request the change would need"
+      ]
     }
   ]
 }
