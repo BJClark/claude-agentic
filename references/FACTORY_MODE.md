@@ -10,6 +10,8 @@ Six stage skills can run headless (`claude -p`) inside the software-factory orch
 
 A skill in factory mode keeps its method. Only three things change: it never waits on a human, it never writes to Linear, and it ends with a machine-readable result.
 
+A seventh skill, `factory-fix-pr`, exists only for the orchestrator: its fix stage runs it on a ticket's open pull request to fix failed CI checks and clear review findings. It follows these rules too, pushes like `describe-pr`, and adds one key, `fixes`, to its StageResult.
+
 `/qrspi` and `/linear-ticket-status-sync` have no factory mode. The orchestrator does their work.
 
 ## When factory mode is on
@@ -46,7 +48,7 @@ Do not fetch the ticket again when its text is in the prompt.
 2. **No Linear writes.** No description updates, comments, status changes, attachments or documents, by any route (MCP, the `linear` CLI, GraphQL, `/linear`, `/linear-ticket-status-sync`). The orchestrator makes every Linear write from the StageResult.
 3. **Linear reads only through the orchestrator's MCP server**, and only for what the prompt does not already hold (linked documents, related tickets). If the server is absent, work from the prompt alone. Do not use the `linear` CLI or load another Linear MCP server.
 4. **One stage per run.** Do not hand off to the next skill (`/create-plan`, `/implement-plan`, `/describe-pr`) and do not suggest that the reader run one. Helper skills that never ask (`/write-artifact`, `/critique`) are fine.
-5. **Commit artifacts to the current branch.** Research docs and specs go under `research/`, plans under `plans/`, never under `thoughts/`. After writing, run `git add <path>` and `git commit`, then confirm the file is tracked with `git ls-files <path>`. Do not push, except in `implement-plan` and `describe-pr`. Commit only the files the stage produced.
+5. **Commit artifacts to the current branch.** Research docs and specs go under `research/`, plans under `plans/`, never under `thoughts/`. After writing, run `git add <path>` and `git commit`, then confirm the file is tracked with `git ls-files <path>`. Do not push, except in `implement-plan`, `describe-pr` and `factory-fix-pr`. Commit only the files the stage produced.
 6. **Never work on the default branch.** If the current branch is the repository's default branch (`main`, `master`), write nothing and end with `status: "failed"`: the orchestrator must check out the ticket branch first.
 7. **Re-runs update, they don't duplicate.** A stage can run again, after answers arrive or after rework. Look first for the artifact an earlier run committed for this ticket (or the open PR for this branch) and update it in place. Do not ask again a question whose `id` has an answer in the prompt: apply the answer.
 8. **No interactive credentials.** `GH_TOKEN` and git credentials are provided. If a command fails for lack of credentials, end with `status: "failed"`. Never run `gh auth login` or ask for a token.
@@ -109,7 +111,7 @@ The last thing in the final message is exactly one fenced `json` block holding t
 }
 ```
 
-All five top-level keys are always present. Use `[]` for no artifacts or no questions. Add no other keys.
+All five top-level keys are always present. Use `[]` for no artifacts or no questions. Add no other keys. The one exception is `factory-fix-pr`, which adds `fixes`: one `{"id", "status", "commit", "reason"}` entry for each item it was given, with `status` one of `fixed`, `not_fixed`, `decision`, `declined`. Its SKILL.md has the rules.
 
 | Field | Rule |
 |---|---|
