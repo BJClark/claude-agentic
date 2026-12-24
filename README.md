@@ -149,6 +149,7 @@ All workflows are skills (in `skills/`). The `commands/` directory is empty — 
 - **`/implement-plan`** - Execute implementation plans step by step (delegates to developer subagent)
 - **`/local-review`** - Review code changes before committing
 - **`/describe-pr`** - Generate comprehensive PR descriptions
+- **`/factory-fix-pr`** - Factory mode only: the software-factory orchestrator's fix stage. Fixes the failed CI checks and clear review findings on a ticket's pull request and reports per item
 - **`/critique`** - Forked code review against a checklist
 
 ### Git Workflows
