@@ -45,6 +45,7 @@ Substitutions for this skill:
 - **Preview and update (Step 3, items 7–8)**: no preview and no ticket update. Write the sections you would have appended to `research/tickets/<TICKET-ID>.md`: the ticket title, then the enrichment sections from the checklist's update template, with each assumption on a line starting `Assumed:`. Commit it and list it in `artifacts[]` with kind `other`. Later stages read it from the branch, and the orchestrator decides what reaches Linear.
 - **Status (Step 4)**: skip.
 - **Summary (Step 5)**: goes in `summary`, without the "Next: run" line. `needs_spec` is `false`.
+- **Sorting**: when the prompt's JSON Schema lists `kind`, set it to `bug`, `security` or `other` on every path, `needs_input` and `failed` included, by the definitions under "Playbooks" in FACTORY_MODE.md. This is separate from the ticket type that selects checklist items: sort even when you raise `improve-issue.type`, with your best reading. For a ticket you sort as `security`, write the enrichment file, the questions and the summary in neutral words: what should be true after the change, not how the problem is triggered or what it exposes.
 
 Blocking questions (end with `status: "needs_input"`, after committing the enrichment file with what is known):
 
