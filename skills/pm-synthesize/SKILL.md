@@ -67,16 +67,23 @@ Read every artifact that exists. Present a discovery summary:
 Extract the hierarchical structure from the story map:
 
 1. **Product name**: From `config.yaml` `project_name` or the story map `# Story Map: {name}` heading
-2. **Backbone activities**: Column headers from the `## Backbone` table
-3. **Walking skeleton stories**: Rows from the `## Walking Skeleton` table, mapped to their backbone activity
-4. **Release stories**: Rows from each `### Release N` table under `## Ribs`, mapped to their backbone activity
-5. **Future stories**: Rows from `### Future` section
+2. **Activities, stories and releases**: jeff has two map layouts. Ignore placeholders and anything inside HTML comments.
+
+| | Headings (jeff 0.4+, has `## Map` and `## Releases`) | Tables (older, has `## Backbone` and `## Ribs`) |
+|---|---|---|
+| **Activities** | `###` headings under `## Map`; `####` are the steps within them | Column headers of the `## Backbone` table |
+| **Walking skeleton stories** | The story IDs on R1's **Walking skeleton** line | Rows of the `## Walking Skeleton` table |
+| **Release N stories** | Stories tagged `· RN` (`- **S4** Title · R1`), minus the skeleton ones | Rows of each `### Release N` table |
+| **Future stories** | Stories tagged `· Later` or with no tag | Rows of the `### Future` table |
+| **Release goal** | **For**, **Outcome** and **Measure** under each `### RN:` heading; put them in the project description | Not recorded |
+
+In the headings layout, keep each story's step and its **Goes wrong**, **Why** and **Assumes** lines for the issue description. The skeleton is the part of R1 to build first, so name its project `Release 1: Walking Skeleton` and its milestones after the activity alone, with no "MVP" in either. A later release's skeleton line sets the order inside that release's project.
 
 Build the mapping:
 
 ```
 Initiative: {product_name}
-├── Project: Walking Skeleton (MVP)
+├── Project: Walking Skeleton (MVP)          # headings layout: "Release 1: Walking Skeleton"
 │   ├── Milestone: {activity_1} MVP
 │   │   └── Issues: walking skeleton stories for activity_1
 │   └── Milestone: {activity_2} MVP
@@ -106,7 +113,7 @@ Map each story to its most relevant bounded context(s) for label assignment.
 
 If `.jeff/TASKS.md` exists:
 
-1. Match BDD tasks to stories by their `Source: STORY_MAP.md > [Activity] > [Story]` reference
+1. Match BDD tasks to stories by their `Source:` reference: `STORY_MAP.md > [Activity] > [Step] > S#`, or `STORY_MAP.md > [Activity] > [Story]` for older maps
 2. Extract acceptance criteria checkboxes from matched tasks
 3. Append acceptance criteria to the issue description
 4. Stories with BDD acceptance criteria get elevated to "Ready for Research" state

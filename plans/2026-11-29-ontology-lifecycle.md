@@ -202,29 +202,55 @@ vertical
 
 ---
 
-## Phase 5: jeff discovery writes terms and decisions with no tooling
+## Phase 5: jeff improves on Patton's own plugin, and writes terms and decisions with no tooling
+
+Rewritten 2026-12-26 with the user's approval. The goal widened from "jeff writes a glossary" to "improve all of jeff with the good ideas in Jeff Patton's Story Mapping plugin". The glossary and decision work is now one part of it.
 
 ### User-Visible Capability
-`/jeff:map` and `/jeff:research` grow the glossary from personas, activities and verbatim user language, and record cut-line and scope decisions. Everything is valid by hand.
+Someone can take a product from a rough problem to a shipped release and back again in jeff: frame it, map it, slice it by outcome, test the risky parts, hand it to engineering, then record what the release taught them. Each step starts from what `.jeff/` already knows, separates facts from assumptions, and leaves glossary terms and decisions behind that are valid by hand.
+
+### Constraints
+- **Ideas only.** Patton's plugin (https://mrjeffpatton.github.io/Story-Mapping-Plugin-Resources/) is CC BY-NC 4.0 and jeff is MIT. Everything is written in our own words, with credit in the README. No text, templates, images or jokes are copied.
+- jeff stays Markdown only: no scripts, no Python, no telemetry, no visual boards.
+- `/jeff:learn` is the only new skill.
 
 ### Slicing Direction
 vertical
 
-### Changes Required (in `../jeff/`)
-- **init** (`skills/init/SKILL.md:29-40`):
-  - If `research/glossary/` exists, write `.jeff/GLOSSARY.md` as a pointer.
-  - Otherwise scaffold `.jeff/glossary/discovery.yml` and `.jeff/decisions/`.
-  - Fix the templates: O-id in `OPPORTUNITIES.md`, and the `Opportunity:` / `Decision:` fields in `HYPOTHESES.md`.
-  - Update the template count (`:3,32,45`).
-- `skills/init/references/ontology-format.md`: a copy of the field subset jeff uses, with a link to the claude-agentic contract. It must not depend on that link resolving.
-- **research** (`:29-38`): verbatim terms become `proposed` concepts. Contradictions use the existing propose→confirm flow (`:45-49`).
-- **map**: persona and activities (`:33`) become concepts with `kind: persona | activity`. The skeleton cut line and Release 1 gate (`:34-35,39`) become decisions.
-- help, README and AGENTS.md: list the new artifacts. Update the Cursor `install.sh` rule text if it enumerates artifacts.
+### Decisions
+
+| Decision | Why |
+|---|---|
+| The map becomes nested headings (activity → step → story) instead of tables | Tables can't hold steps, options, or notes on a story |
+| A story carries its release (`· R1`, `· Later`); a release carries its goal and its walking skeleton | One place to change each fact |
+| Walking skeleton = the first thing built inside a release, not the MVP | That is what the term means; the old use hid the question of what the release is for |
+| Old table maps stay readable by `bdd`, `issues` and `/pm-synthesize`; `map` offers to convert | Existing `.jeff/` projects keep working |
+| Parked questions in `.jeff/QUESTIONS.md`; assumptions in `HYPOTHESES.md`; today's journey in `.jeff/research/JOURNEY.md`; release results in `.jeff/LEARNINGS.md` | Each has one home and one owner skill |
+
+### Changes Required (in `../jeff/`, branch `patton-ideas`)
+1. **Shared rules** (`skills/help/references/working-rules.md`, with a short version in each SKILL.md): facts vs assumptions, suggest then correct, park questions, show knock-on changes.
+2. **init**: new templates (QUESTIONS, LEARNINGS, JOURNEY, glossary), the pointer to `research/glossary/` when it exists, O-ids in `OPPORTUNITIES.md`, `Opportunity:` / `Decision:` fields in `HYPOTHESES.md`, `references/ontology-format.md`. Reinit adds only what's missing.
+3. **map**: stages frame → backbone → stories → releases; new format; conversion from the old one; personas and activities become concepts; release cuts become decisions.
+4. **bdd**, **issues**: read both formats; "goes wrong" notes become criteria; measurement tasks; issues carry user, activity, outcome and open assumptions, and link back to the map.
+5. **hypothesis**: five-question confidence check, ranking by confidence and cost, a decision agreed before the test.
+6. **opportunity**: start from a problem alone, user outcome apart from business impact, a non-software option, side-by-side comparison.
+7. **research**: `journey` mode; verbatim terms become `proposed` concepts through propose → confirm.
+8. **learn** (new) and **help** (reads `.jeff/`, says where you are and what's next).
+9. README, AGENTS.md, `install.sh` text, plugin manifests, version 0.4.0.
+
+In claude-agentic: `/pm-synthesize` reads both map formats.
+
+Found while testing (2026-12-26): jeff's `commands/<name>.md` wrappers had the same names as the skills, so `/jeff:<name>` loaded the wrapper and never the skill's instructions. The wrappers are removed; Claude Code exposes each skill as `/jeff:<name>` by itself.
 
 ### Success Criteria
-- [ ] In a scratch project with no `research/`, `/jeff:init` → `/jeff:research interview` → `/jeff:map` produces `.jeff/glossary/discovery.yml` and ≥1 decision, and `claude-agentic/scripts/ontology-check --gate 1 .jeff` passes
-- [ ] The same flow with `research/glossary/` present writes there instead
-- [ ] Manual: jeff skills contain no reference to scripts or Python
+Checked 2026-12-26 with unattended runs in scratch projects, answers supplied up front. All nine skills were run (`/jeff:issues` as a dry run only), plus a five-message `/jeff:map` conversation with a scripted user. Not covered: creating real GitHub issues, and the multiple-choice prompts.
+- [x] In a scratch project with no `research/`, `/jeff:init` → `/jeff:research interview` → `/jeff:map` produces a new-format map, `.jeff/glossary/discovery.yml` with concepts and ≥1 decision, and `ontology-check --gate 1 .jeff` passes
+- [x] The same flow with `research/glossary/` present writes there instead
+- [x] `/jeff:bdd` on an old table map gives tasks with the right releases, and leaves the map unchanged
+- [x] `/jeff:learn` on a shipped release writes `LEARNINGS.md` and proposes, not makes, changes to the map
+- [x] No jeff skill refers to scripts or Python, or calls the walking skeleton the MVP (except where it explains old maps)
+- [x] `install.sh --cursor --local` produces a rule for every skill, `learn` included
+- [ ] Manual: the user runs one real mapping session and is happy with it
 
 ---
 
