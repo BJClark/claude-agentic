@@ -1,0 +1,20 @@
+{
+  "name": "domain-design",
+  "displayName": "Domain Design",
+  "version": "0.1.0",
+  "description": "Turn a product brief into a domain model and a build plan: guided domain-driven design, a shared glossary, decision records, and questions that stress-test a plan or spec.",
+  "author": {
+    "name": "Will Clark",
+    "url": "https://github.com/BJClark"
+  },
+  "homepage": "https://github.com/BJClark/claude-agentic",
+  "repository": "https://github.com/BJClark/claude-agentic",
+  "license": "MIT",
+  "keywords": [
+    "ddd",
+    "eventstorming",
+    "glossary",
+    "decision-records",
+    "planning"
+  ]
+}

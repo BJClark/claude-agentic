@@ -44,7 +44,7 @@ A self-contained Python stdlib fixture repo (code, passing `unittest` suite, Ghe
 
 ```bash
 python3 -m unittest discover -s evals/fixtures/acme-billing/tests
-skills/ubiquitous-language/scripts/ontology-check \
+plugins/domain-design/skills/ubiquitous-language/scripts/ontology-check \
   evals/fixtures/acme-billing/research/glossary \
   evals/fixtures/acme-billing/research/decisions
 ```
