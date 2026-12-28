@@ -1,0 +1,42 @@
+name: Skill Evals
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lint skills and factory anchor headings
+        run: python3 scripts/evals/lint_skills.py
+
+      - name: Offline trigger routing eval (regression gate)
+        run: >
+          python3 scripts/evals/run_trigger_evals.py
+          --skills-dir skills
+          --mode offline
+          --min-top1 0.85
+          --min-macro-f1 0.88
+
+      - name: Validate output evals and fixture paths
+        run: python3 scripts/evals/run_output_evals.py --validate
+
+      - name: Run acme-billing fixture unit tests
+        run: python3 -m unittest discover -s evals/fixtures/acme-billing/tests
+
+      - name: Run Gate 1 ontology check on acme-billing fixtures
+        run: >
+          plugins/domain-design/skills/ubiquitous-language/scripts/ontology-check
+          evals/fixtures/acme-billing/research/glossary
+          evals/fixtures/acme-billing/research/decisions
+
+      - name: Run ontology-check test suite
+        run: plugins/domain-design/skills/ubiquitous-language/scripts/test-ontology-check

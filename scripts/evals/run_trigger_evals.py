@@ -13,6 +13,7 @@ Also supports exporting skill-creator compatible trigger sets:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import math
 import os
@@ -209,10 +210,18 @@ def _build_router_prompt(skills: list[ParsedSkill], query: str) -> str:
 def route_claude(skills: list[ParsedSkill], query: str, model: str = "sonnet") -> tuple[str | None, list[tuple[str, float]]]:
     prompt = _build_router_prompt(skills, query)
     proc = subprocess.run(
-        ["claude", "-p", "--model", model, prompt],
+        [
+            "claude",
+            "-p",
+            "--model",
+            model,
+            "--settings",
+            json.dumps({"disableAllHooks": True}),
+            prompt,
+        ],
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=90,
     )
     ans = proc.stdout.strip().splitlines()[-1].strip().strip("`") if proc.stdout.strip() else "NONE"
     valid = {s.folder for s in skills}
@@ -343,6 +352,10 @@ def main() -> int:
     parser.add_argument("--triggers", default="evals/triggers.json", help="Path to triggers JSON dataset")
     parser.add_argument("--mode", choices=["offline", "claude", "openai"], default="offline")
     parser.add_argument("--model", default=None, help="Optional model override for claude/openai modes")
+    parser.add_argument("--category", default=None, help="Comma-separated filter: positive,near-miss,negative")
+    parser.add_argument("--workers", type=int, default=1, help="Concurrent worker threads for live modes")
+    parser.add_argument("--min-top1", type=float, default=None, help="Exit 1 if Top-1 accuracy is below threshold (0-1)")
+    parser.add_argument("--min-macro-f1", type=float, default=None, help="Exit 1 if Macro F1 is below threshold (0-1)")
     parser.add_argument("--threshold", type=float, default=1.6, help="Offline minimum trigger score")
     parser.add_argument("--json", help="Write full JSON results to path")
     parser.add_argument("--show-misses", action="store_true", help="Print every misrouted query")
@@ -356,6 +369,10 @@ def main() -> int:
         print(json.dumps(exported, indent=2))
         return 0
 
+    if args.category:
+        allowed = {c.strip() for c in args.category.split(",") if c.strip()}
+        triggers = [t for t in triggers if t.get("category") in allowed]
+
     skills = load_skills(Path(args.skills_dir))
     skill_names = {s.folder for s in skills}
     missing = sorted({t["expected_skill"] for t in triggers if t["expected_skill"] and t["expected_skill"] not in skill_names})
@@ -368,14 +385,19 @@ def main() -> int:
         for t in triggers:
             pred, top5 = router.rank(t["query"])
             predictions.append({"id": t["id"], "expected": t["expected_skill"], "predicted": pred, "top5": top5, "query": t["query"], "category": t.get("category")})
-    elif args.mode == "claude":
-        for t in triggers:
-            pred, top5 = route_claude(skills, t["query"], model=args.model or "sonnet")
-            predictions.append({"id": t["id"], "expected": t["expected_skill"], "predicted": pred, "top5": top5, "query": t["query"], "category": t.get("category")})
-    elif args.mode == "openai":
-        for t in triggers:
-            pred, top5 = route_openai(skills, t["query"], model=args.model or "gpt-4o-mini")
-            predictions.append({"id": t["id"], "expected": t["expected_skill"], "predicted": pred, "top5": top5, "query": t["query"], "category": t.get("category")})
+    else:
+        fn = route_claude if args.mode == "claude" else route_openai
+        model_name = args.model or ("sonnet" if args.mode == "claude" else "gpt-4o-mini")
+
+        def _eval_one(t: dict[str, Any]) -> dict[str, Any]:
+            pred, top5 = fn(skills, t["query"], model=model_name)
+            return {"id": t["id"], "expected": t["expected_skill"], "predicted": pred, "top5": top5, "query": t["query"], "category": t.get("category")}
+
+        if args.workers > 1:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+                predictions = list(pool.map(_eval_one, triggers))
+        else:
+            predictions = [_eval_one(t) for t in triggers]
 
     metrics = compute_metrics(triggers, predictions)
     report = {
@@ -409,7 +431,15 @@ def main() -> int:
             if p["predicted"] != p["expected"]:
                 top3 = ", ".join(f"{n}:{s:.2f}" for n, s in p["top5"][:3])
                 print(f"    [{p['id']}] exp={p['expected']} got={p['predicted']} ({top3})\n      {p['query']}")
-    return 0
+
+    exit_code = 0
+    if args.min_top1 is not None and metrics["top1_accuracy"] < args.min_top1:
+        print(f"FAIL: Top-1 accuracy {metrics['top1_accuracy']:.4f} < {args.min_top1:.4f}", file=sys.stderr)
+        exit_code = 1
+    if args.min_macro_f1 is not None and metrics["macro_f1"] < args.min_macro_f1:
+        print(f"FAIL: Macro F1 {metrics['macro_f1']:.4f} < {args.min_macro_f1:.4f}", file=sys.stderr)
+        exit_code = 1
+    return exit_code
 
 
 if __name__ == "__main__":
