@@ -1,79 +1,49 @@
 ---
 name: debug-issue
-description: "Debug issues by investigating logs, database state, and git history without editing files. Use when something is broken and you need to investigate root cause read-only. Triggers on 'debug this', 'why is X broken', 'investigate this error'."
-model: sonnet
-user-invocable: true
-allowed-tools: Read, Grep, Glob, Bash, Task, AskUserQuestion
-argument-hint: [issue-description-or-plan-path]
-hooks:
-  TaskCompleted:
-    - hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-artifact-exists.sh"
-          timeout: 10
-          statusMessage: "Verifying debug findings..."
+description: >-
+  Investigates bugs and runtime failures read-only across logs, database state,
+  error traces, and git history to identify root cause without editing any
+  files. Produces a structured debug report and optionally tests competing
+  hypotheses in parallel for ambiguous bugs. Use when something is broken and
+  you need diagnosis before fixing (e.g. "debug this error", "why is checkout
+  returning 500", "investigate this stack trace"). Do not use for static code
+  mapping without a failure (use research-codebase) or browser acceptance QA
+  (use qa).
+compatibility: Uses git and read-only log/DB inspection commands.
+metadata:
+  category: research
+  arguments: "[issue-description | plan-path | error-output]"
 ---
 
-# Debug
+# Debug Issue
 
-Ultrathink about the problem space before investigating. Consider what could cause the symptom, what evidence would confirm or rule out each hypothesis, and which investigation paths to pursue first.
+Diagnose runtime failures from logs, database state, traces, and git history—strictly read-only, without editing source files.
 
-Investigate issues by examining logs, database state, and git history without editing files. Bootstrap a debugging session without consuming the primary window's context.
-
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Modified Files**: !`git status --short`
-
-## Initial Response
-
-When invoked WITH a plan/ticket file:
-```
-I'll help debug issues with [file name]. Let me understand the current state.
-
-What specific problem are you encountering?
-- What were you trying to test/implement?
-- What went wrong?
-- Any error messages?
+```text
+Confirm symptom → Gather evidence (logs / DB / code / git) → Test hypotheses → Structured root-cause report
 ```
 
-When invoked WITHOUT parameters:
-```
-I'll help debug your current issue.
+## Rules & Inline Contracts
 
-Please describe what's going wrong:
-- What are you working on?
-- What specific problem occurred?
-- When did it last work?
+| Rule | Exact Contract / Why |
+|---|---|
+| **Read-only diagnosis** | Never edit source, config, or data—report root cause and ask before handing off to fixes. |
+| **Require a symptom** | Ask what failed, error text, and when it last worked if omitted. |
+| **Hypotheses first** | State what would confirm or falsify each plausible cause before concluding. |
+| **Read files completely** | Avoid slicing away the triggering context in logs or failing modules. |
 
-I can investigate logs, database state, and recent changes.
-```
+## Workflow
 
-## Process Steps
+### 1. Check context & symptom
+- **Do**: Check git branch, recent commits, and uncommitted changes; read any supplied plan, ticket, or error output in full.
+- **Gate**: Ask for symptom details if missing.
 
-### Step 1: Understand the Problem
+### 2. Investigate
+- **Do**: Follow [references/investigation-playbook.md](references/investigation-playbook.md) across logs, DB/runtime state, code paths, and recent git diffs (parallel read-only tracks if supported). For genuinely ambiguous bugs or races, offer competing-hypothesis mode (one track per hypothesis).
 
-1. **Read any provided context** (plan, ticket, error output)
-2. **Quick state check**: git branch, recent commits, uncommitted changes
+### 3. Present debug report
+- **Artifact**: Structured report with **What is broken**, **Evidence found** (logs, queries, commits, `file:line`), **Root-cause analysis** (confidence + ruled-out hypotheses), and **Next steps** (ask before changing code). Flag external systems/secrets outside reach.
 
-### Step 2: Investigate
-
-Spawn parallel investigation tasks and present findings as a debug report. See [references/investigation-playbook.md](references/investigation-playbook.md) for parallel task setup, report template, and Agent Team Mode for complex bugs.
-
-### Step 3: Present Findings
-
-Present a structured debug report with: what's wrong, evidence found, root cause analysis, and next steps.
-
-For complex bugs with unclear root cause, consider offering Agent Team Mode (competing hypothesis investigation) — see the playbook for details.
-
-## Guidelines
-
-- **Focus on manual testing scenarios**: For debugging during implementation
-- **Always require problem description**: Can't debug without knowing what's wrong
-- **Read files completely**: No limit/offset
-- **No file editing**: Pure investigation only
-- **Guide back to user**: Some issues are outside reach
-- **Team mode is optional**: Only offer when the root cause is genuinely unclear
+## Troubleshooting
+- **Missing logs or unreachable DB**: Report exactly what could not be inspected and ask the user to share the excerpt.
+- **Unclear intermittent bug**: Switch to competing-hypothesis investigation from [references/investigation-playbook.md](references/investigation-playbook.md).

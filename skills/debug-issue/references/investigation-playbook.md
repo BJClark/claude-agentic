@@ -1,5 +1,12 @@
 # Debug Investigation Playbook
 
+## Contents
+
+- Parallel Investigation Tasks
+- Debug Report Template
+- Agent Team Mode (Experimental)
+- Environment Checks
+
 ## Parallel Investigation Tasks
 
 Spawn parallel Task agents for these investigation streams:

@@ -1,110 +1,53 @@
 ---
 name: ddd-discover
-description: "DDD Step 2 (EventStorming): discover domain events, commands, actors, and policies from a PRD or requirements text. Use after alignment when extracting domain building blocks. Triggers on 'eventstorm this', 'extract domain events', 'discover the domain'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, Task
-argument-hint: [prd-file-path]
+description: >-
+  Runs DDD Step 2 (EventStorming) to extract past-tense domain events,
+  imperative commands, actors, policies, read models, and hotspots from
+  research/ddd/01-alignment.md and the source PRD into
+  research/ddd/02-event-catalog.md. Use after alignment when mapping the domain
+  event timeline and failure paths (e.g. "DDD Step 2", "eventstorm this",
+  "extract domain events"). Do not use for business alignment (use ddd-align),
+  clustering events into bounded contexts (use ddd-decompose), or running all
+  7 DDD steps (use ddd).
+metadata:
+  category: ddd
+  arguments: "[prd-file-path]"
 ---
 
 # DDD Step 2: Discover (EventStorming)
 
-Ultrathink about domain events and their causal relationships before starting. Consider temporal ordering, failure modes, and implicit business rules.
+Extract causal domain building blocks and assign the stable IDs (`E#`, `C#`, `A#`, `P#`, `R#`) carried through every downstream DDD artifact.
 
-Perform structured EventStorming to extract domain building blocks from your requirements.
-
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-
-## Prerequisites
-
-- `research/ddd/01-alignment.md` must exist (run `/ddd-align` first)
-
-## Process Steps
-
-### Step 1: Read Prerequisites
-
-1. Read `research/ddd/01-alignment.md` completely
-2. Read the original PRD (from the `source` field in alignment frontmatter)
-
-### Step 2: Spawn Event Discovery Agent
-
-Spawn a `ddd-event-discoverer` agent:
-- Provide alignment doc path and original PRD path
-- Instruct to extract all building blocks with IDs
-- Wait for results
-
-### Step 3: Interactive Event Timeline Review
-
-Present discovered building blocks chronologically:
-
-```
-## EventStorming Results
-
-### Event Timeline
-1. **E1: [Event Name]** — [description]
-   - Triggered by: C1 ([Command]) from A1 ([Actor])
-2. **E2: [Event Name]** — [description]
-   - Triggered by: P1 ([Policy]) reacting to E1
-
-### Gaps Found
-- [List gaps]
-
----
-
-Let's walk through this timeline together.
+```text
+01 Align → [02 Discover] → 03 Decompose → 04 Strategize → 05 Connect → 06 Define → 07 Plan
+01-alignment.md + PRD → Extract blocks & IDs → Walk flows + failure paths → 02-event-catalog.md
 ```
 
-Get user validation using AskUserQuestion:
-- **Timeline review**: Does the event timeline accurately represent the domain process?
-- Options should cover: timeline accurate, events missing, order wrong, needs discussion
+## Rules & ID Continuity Contract
 
-Tailor options based on the specific events and flows discovered.
+| Rule | Exact Contract / Why |
+|---|---|
+| **Require Step 1** | Stop cleanly if `research/ddd/01-alignment.md` (and source PRD) is missing—never invent an event catalog. |
+| **Stable ID prefixes** | `E1…` Events (past tense: `OrderPlaced`), `C1…` Commands (imperative: `PlaceOrder`), `A1…` Actors, `P1…` Policies (`whenever X, do Y`), `R1…` Read Models. IDs never change or renumber in Steps 3–7. |
+| **Every command can fail** | Record explicit failure/rejection events (e.g. `PaymentDeclined`) instead of happy-path-only flows. |
+| **Hotspots over guesses** | Flag conflicting business rules as hotspots/open questions rather than silently picking a rule. |
+| **Preliminary aggregates** | Treat aggregates as provisional notes—bounded context decomposition happens in Step 3. |
 
-For each flow, present the trigger->command->event chain and get validation using AskUserQuestion:
-- **Flow review**: Are triggers, failure paths, and alternatives correct for this flow?
-- Options should cover: flow correct, missing failure paths, wrong triggers
+## Workflow
 
-Tailor options to the specific flow being reviewed.
+### 1. Read prerequisites
+- **Do**: Check git branch/commit. Read `research/ddd/01-alignment.md` and its `source:` PRD in full.
+- **Gate**: Stop and ask for a PRD or to run `ddd-align` first if neither exists.
 
-### Step 4: Fill Gaps Interactively
+### 2. Extract building blocks
+- **Do**: Delegate to `ddd-event-discoverer` if supported (else extract directly). Assign sequential `E#`, `C#`, `A#`, `P#`, `R#` IDs plus provisional aggregates and hotspots.
 
-For each gap, present it clearly and get a decision using AskUserQuestion:
-- **Gap resolution**: How should we handle [this specific gap]?
-- Options should include: user will fill it in, out of scope, needs more research
+### 3. Walk flows & resolve hotspots
+- **Do**: Present flows chronologically (`Actor → Command → Event → Policy`) in small digestible chunks—never one giant dump.
+- **Gate**: Confirm ordering, triggers, and failure paths. For each hotspot/gap, ask the user to fill it in, mark out of scope, or flag for research.
 
-Tailor options based on the nature of each gap.
+### 4. Diagram & write `research/ddd/02-event-catalog.md`
+- **Artifact**: Valid Mermaid timeline/flow diagram + tables for Events, Commands, Actors, Policies, Read Models, preliminary Aggregates, Hotspots, and Open Questions.
 
-Add error/failure events for any gaps resolved.
-
-### Step 5: Build Mermaid Diagrams
-
-Create timeline and event flow diagrams showing actor->command->aggregate->event->policy chains.
-
-### Step 6: Write Event Catalog Artifact
-
-Create `research/ddd/02-event-catalog.md` with tables for Events, Commands, Actors, Policies, Read Models, and preliminary Aggregates.
-
-### Step 7: Prompt Next Step
-
-```
-Event catalog written to `research/ddd/02-event-catalog.md`.
-
-Summary:
-- [N] events, [N] commands, [N] actors, [N] policies, [N] read models
-- [N] gaps resolved, [N] open questions remaining
-
-Next step: Run `/ddd-decompose` to identify bounded context boundaries.
-```
-
-## Guidelines
-
-1. **Walk through events chronologically**: Don't dump the whole catalog at once
-2. **Always ask about failure paths**: Every command can fail
-3. **Maintain ID continuity**: IDs (E1, C1) carry through ALL subsequent artifacts
-4. **Past tense for events, imperative for commands**: Enforce grammar consistency
-5. **Preliminary aggregates only**: Don't commit — decomposition comes next
-6. **Mermaid diagrams must be valid**: Test syntax before writing
+### 5. Hand off
+- Summarize counts (events, commands, actors, policies, read models, hotspots resolved, open questions) and suggest `ddd-decompose` (Step 3).

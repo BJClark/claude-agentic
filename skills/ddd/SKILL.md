@@ -1,113 +1,56 @@
 ---
 name: ddd
-description: Start or resume the full DDD domain discovery workflow. Sequences all 7 DDD step-skills inline with confirmation gates between each step.
-model: sonnet
-allowed-tools: Read, Grep, Glob, Write, AskUserQuestion, Skill, TodoWrite
-argument-hint: [prd-file-path]
+description: >-
+  Orchestrates the full 7-step Domain-Driven Design discovery workflow from
+  business alignment through EventStorming, sub-domains, strategy, context map,
+  canvases, and implementation plans, pausing for user confirmation between
+  each step. Use when running or resuming end-to-end DDD discovery across all
+  seven steps (e.g. "run the full DDD workflow", "resume DDD from
+  research/ddd/"). Do not use when running a single DDD step alone (use
+  ddd-align, ddd-discover, ddd-decompose, ddd-strategize, ddd-connect,
+  ddd-define, or ddd-plan).
+metadata:
+  category: ddd
+  arguments: "[prd-file-path]"
 ---
-
-**Architecture note**: This skill runs inline (not forked) because it uses `AskUserQuestion` gates between each DDD step. Forked skills cannot use `AskUserQuestion` — any gate call in a forked context silently degrades to a skipped question, meaning steps run without user confirmation. This is the root cause of the gate bug that existed when `/ddd` spawned `ddd-architect` as a Task subagent: that agent declared `AskUserQuestion` in its frontmatter but those gates were never reachable from within the subagent context.
-
-<!--
-Gate bug note (Phase 3a): The former commands/ddd.md spawned ddd-architect as a Task subagent.
-ddd-architect declared AskUserQuestion in its allowed-tools, but AskUserQuestion does not
-exist in any subagent (forked skill or Task agent). As a result, all "confirmation gates
-between steps" silently degraded — steps ran without user confirmation. This skill fixes that
-by running inline with real AskUserQuestion gates.
--->
 
 # DDD Full Workflow
 
-**Input**: $ARGUMENTS (optional: path to PRD or product spec)
+Sequence all seven Domain-Driven Design steps interactively in the main session, pausing for user confirmation after each artifact before advancing.
 
-## Initial State Check
-
-Check for existing DDD artifacts at `research/ddd/0*.md` using Glob.
-
-**If artifacts exist**, show the user what's already done:
-
-```
-Found existing DDD artifacts:
-- research/ddd/01-alignment.md ✓
-- research/ddd/02-event-catalog.md ✓
-- (etc.)
-
-Next incomplete step: Step N ([step name])
+```text
+01 Align → 02 Discover → 03 Decompose → 04 Strategize
+  → 05 Connect → 06 Define → 07 Plan (plans/YYYY-MM-DD-ddd-*.md)
+  (gate after Steps 1–6; Step 7 is terminal)
 ```
 
-Then use AskUserQuestion: "Resume from Step N, or start fresh? (resume / fresh)"
+## Rules & Inline Contracts
 
-**If no artifacts**, proceed from Step 1 with the provided PRD path.
+| Rule | Exact Contract / Why |
+|---|---|
+| **Run inline** | Execute in the main session (never inside a non-interactive subagent) so every confirmation gate reaches the user. |
+| **Preserve IDs end-to-end** | IDs assigned in Step 2 (`E#` events, `C#` commands, `A#` actors, `P#` policies, `R#` read models) pass unchanged through Steps 3–7—never renumber. |
+| **Resume cleanly** | Check `research/ddd/0*.md` first; never overwrite completed steps without explicit user confirmation. |
+| **Respect stop/redo** | Every gate offers **proceed**, **redo** with feedback (Steps 2–6), or **stop** with a summary. |
 
-## DDD Step Sequence
+## Workflow
 
-Run each step in order. After each step completes, gate before proceeding. For **every** step below, the same gate semantics apply: `yes` → proceed to the next step; `stop` → exit with a summary of what was completed; `redo` → re-invoke that same step's skill with the user's feedback, then gate again. This applies to Steps 2 through 6 even where the step's text doesn't restate it, and to Step 1's `stop` case. Step 7 is terminal — it ends the workflow rather than gating to a next step.
+### 1. Check existing state
+- **Do**: Search `research/ddd/0*.md`.
+- **Gate**: If artifacts exist, list completed steps and ask to **resume from Step N** or **start fresh**. Otherwise begin Step 1 with the provided PRD path (or ask for one).
 
-### Step 1: Align
-Invoke `Skill(ddd-align)` with:
-- The PRD file path (from $ARGUMENTS or ask user)
-- If resuming, indicate which step
+### 2. Run Steps 1–7 with gates
+- **Do**: Run each step skill in order, show the artifact written, and gate before advancing (Steps 1–6):
 
-After completion, use AskUserQuestion:
-"Step 1 (Align) complete. Review `research/ddd/01-alignment.md` and confirm. Proceed to Step 2 (Discover)? (yes / stop)"
+| Step | Skill | Artifact |
+|---|---|---|
+| 1. Align | `ddd-align` | `research/ddd/01-alignment.md` |
+| 2. Discover | `ddd-discover` | `research/ddd/02-event-catalog.md` |
+| 3. Decompose | `ddd-decompose` | `research/ddd/03-sub-domains.md` |
+| 4. Strategize | `ddd-strategize` | `research/ddd/04-strategy.md` |
+| 5. Connect | `ddd-connect` | `research/ddd/05-context-map.md` |
+| 6. Define | `ddd-define` | `research/ddd/06-canvases.md` |
+| 7. Plan (terminal) | `ddd-plan` | `plans/YYYY-MM-DD-ddd-*.md` |
 
-If user says stop, exit with a summary of what was completed.
-
-### Step 2: Discover
-Invoke `Skill(ddd-discover)`.
-
-After completion, use AskUserQuestion:
-"Step 2 (Discover) complete. Review `research/ddd/02-event-catalog.md`. Proceed to Step 3 (Decompose)? (yes / stop / redo)"
-
-If redo: re-invoke ddd-discover with user's feedback, then gate again.
-If stop: exit with summary.
-
-### Step 3: Decompose
-Invoke `Skill(ddd-decompose)`.
-
-After completion, use AskUserQuestion:
-"Step 3 (Decompose) complete. Review `research/ddd/03-sub-domains.md`. Proceed to Step 4 (Strategize)? (yes / stop / redo)"
-
-### Step 4: Strategize
-Invoke `Skill(ddd-strategize)`.
-
-After completion, use AskUserQuestion:
-"Step 4 (Strategize) complete. Review `research/ddd/04-strategy.md`. Proceed to Step 5 (Connect)? (yes / stop / redo)"
-
-### Step 5: Connect
-Invoke `Skill(ddd-connect)`.
-
-After completion, use AskUserQuestion:
-"Step 5 (Connect) complete. Review `research/ddd/05-context-map.md`. Proceed to Step 6 (Define)? (yes / stop / redo)"
-
-### Step 6: Define
-Invoke `Skill(ddd-define)`.
-
-After completion, use AskUserQuestion:
-"Step 6 (Define) complete. Review `research/ddd/06-canvases.md`. Proceed to Step 7 (Plan)? (yes / stop / redo)"
-
-### Step 7: Plan (terminal — no gate)
-Invoke `Skill(ddd-plan)`.
-
-After completion, present the final summary — there is no further step to gate into:
-
-```
-DDD Discovery Workflow Complete!
-
-Artifacts produced:
-- research/ddd/01-alignment.md
-- research/ddd/02-event-catalog.md
-- research/ddd/03-sub-domains.md
-- research/ddd/04-strategy.md
-- research/ddd/05-context-map.md
-- research/ddd/06-canvases.md
-- plans/[date]-ddd-*.md
-
-Next step: /implement-plan plans/[date]-ddd-*.md
-```
-
-## Architecture Notes
-
-The Architect-family specialists (`ddd-event-discoverer`, `ddd-context-analyzer`, `ddd-canvas-builder`) are Opus workers that the step-skills call internally. This orchestrator calls the step-skills in sequence; the step-skills handle agent delegation.
-
-Step-skill sequence: `ddd-align` → `ddd-discover` → `ddd-decompose` → `ddd-strategize` → `ddd-connect` → `ddd-define` → `ddd-plan`
+### 3. Summarize
+- List all artifacts created under `research/ddd/` and `plans/`, pointing to `implement-plan plans/[date]-ddd-*.md`.

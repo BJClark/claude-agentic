@@ -2,6 +2,17 @@
 
 Detailed branching for each event type a cycle can detect. Referenced from `SKILL.md` Step 3.
 
+## Contents
+
+- Event detection
+- Trivial autofix whitelist
+- Per-event branching
+- Bot comment auto-dispatch
+- developer dispatch — prompt templates
+- State tracking across cycles
+- Quiet-cycle definition
+- Forbidden operations
+
 ## Event detection
 
 Fetch per cycle:

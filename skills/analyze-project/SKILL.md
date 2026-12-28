@@ -1,113 +1,49 @@
 ---
 name: analyze-project
-description: "Analyze a Linear project's stories for completeness and gaps, improve them, and move cards to Ready for Research. Use when starting a Linear project and needing to audit story quality before research or planning. Triggers on 'analyze this project', 'audit the stories', 'prep project for research'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Task, AskUserQuestion, TodoWrite
-argument-hint: [project-name or project-id]
-disable-model-invocation: true
+description: >-
+  Audits every story in a Linear project for completeness and coverage gaps,
+  appends improvements to incomplete stories, drafts missing stories, and moves
+  cards forward-only to Ready for Research. Only run when explicitly requested
+  by the user. Use for a whole-project story audit before engineering begins
+  (e.g. "run analyze-project on Billing Rewrite"). Do not use for enriching a
+  single ticket (use improve-issue) or managing initiatives/milestones (use
+  linear-pm).
+compatibility: Requires configured Linear MCP tools with project and issue access.
+metadata:
+  category: linear
+  arguments: "[project-name | project-id]"
+  invocation: manual
 ---
 
 # Analyze Project
 
-Ultrathink about the project as a whole: what is its starting state, what is its end state, and what work is needed to bridge the gap. Consider each story not in isolation but as part of a narrative that gets the project from where things are today to where they need to be. Identify missing chapters in that narrative.
+Audit a Linear project holistically from starting state to end state—spot gaps, improve incomplete stories in batches, create approved missing stories, and move eligible cards forward-only to **Ready for Research**.
 
-Analyze a Linear project's stories for completeness and coverage gaps, improve story quality, create missing stories, and transition all cards to "Ready for Research".
-
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-
-## Initial Response
-
-1. **If a project identifier is provided**: Parse it and begin the workflow
-2. **If no parameters**:
-```
-I'll help you analyze a Linear project for completeness and gaps.
-
-Please provide a project name or ID.
-```
-Then wait for user input.
-
-## Process Steps
-
-### Step 1: Resolve Project & Load Context
-
-1. Parse `$ARGUMENTS` for a project identifier (name or ID)
-2. If the workspace is ambiguous, get it using AskUserQuestion:
-   - **Workspace**: Which Linear workspace?
-   - Options: Stellar, Kickplan, Meerkat
-3. Use ToolSearch to load MCP tools for the selected workspace: `get_project`, `list_issues`, `get_issue`, `update_issue`, `create_issue`, `create_comment`, `get_initiative`, `list_projects`, `list_issue_statuses`
-4. If the input is a name (not a UUID), use `list_projects` to find it
-5. Fetch the project details via `get_project`
-6. Fetch the parent initiative via `get_initiative` for strategic context
-7. Fetch sibling projects in the initiative via `list_projects` for overlap/gap awareness
-8. Read `skills/linear/references/ids.md` for workflow state IDs
-
-Present project context:
-
-```
-## Project Context
-
-**Project**: [name] — [description]
-**Initiative**: [initiative name] — [initiative description]
-**Sibling projects**: [list with brief descriptions]
-**Stories**: [count] stories found
+```text
+Resolve project + initiative/siblings → Confirm scope → Score stories & 5-dim gaps
+  → Batched approval (~5/batch) → Append updates & advance forward-only → Summary table
 ```
 
-### Step 2: Analyze Current State & Define Scope
+## Rules & Inline Contracts
 
-1. Fetch all issues in the project via `list_issues`
-2. For each issue, fetch full details via `get_issue` (title, description, status, labels, comments)
-3. Analyze the project holistically:
-   - **Starting state**: What exists today? What is the current situation?
-   - **End state**: When this project is done, what has changed? What has been delivered?
-   - **Workstreams**: What are the major logical groupings of work?
-4. Consider sibling projects — what do they cover that this project doesn't need to?
+| Rule | Exact Contract / Why |
+|---|---|
+| **Require explicit project** | If no project name/ID was given, ask and wait—never touch any Linear tickets. |
+| **Respect sibling scope** | Check parent initiative + sibling projects so you never propose work owned elsewhere. |
+| **Append, never overwrite** | Preserve original story descriptions and append approved sections only. |
+| **Batch approvals (~5)** | Group story edits for approval instead of interrupting one card at a time. |
+| **Forward-only status** | Skip stories already at/past `Ready for Research` and record why in the summary. |
 
-**Gate**: Get confirmation using AskUserQuestion:
-- **Scope**: Does this scope summary accurately capture what this project is trying to achieve?
-- Options should cover: Yes proceed to assessment, Needs adjustment, I want to clarify the end state
+## Workflow
 
-### Step 3: Assess Stories, Identify Gaps, and Execute
+### 1. Resolve project & load context
+- **Do**: Check git context. Confirm workspace and load workflow state IDs from [../linear/references/ids.md](../linear/references/ids.md). Fetch target project, parent initiative, sibling projects, and all project issues with full details. Present **Project Context** summary.
 
-See [references/analysis-criteria.md](references/analysis-criteria.md) for the detailed story assessment checklist, gap analysis dimensions, triage report template, and story improvement/creation process.
+### 2. Confirm scope (starting → end state)
+- **Gate**: Summarize **Starting state**, **End state**, and **Workstreams**; confirm scope before assessing stories.
 
-Follow the criteria to:
-1. Assess every story against the project-level checklist
-2. Perform gap analysis across all 5 dimensions
-3. Present the triage report with proposed actions
-4. Execute approved improvements (batch updates, new stories, flagged story decisions)
-5. Transition all cards to "Ready for Research"
+### 3. Assess, triage & execute in batches
+- **Do**: Follow [references/analysis-criteria.md](references/analysis-criteria.md): score each story (skipping complete/forward-stage cards), run all 5 gap dimensions naming concrete missing stories, present triage report, apply approved updates/new stories in batches of ~5, and advance eligible cards forward-only to **Ready for Research**.
 
-### Step 4: Summary
-
-```
-## Project Analysis Complete
-
-**Project**: [name]
-
-| Action | Count |
-|--------|-------|
-| Stories assessed | [N] |
-| Stories improved | [N] |
-| New stories created | [N] |
-| Moved to Ready for Research | [N] |
-
-All cards are now in "Ready for Research" and ready for engineers to begin investigation.
-```
-
-If there are remaining concerns (flagged stories, cross-project gaps), list them clearly.
-
-## Guidelines
-
-1. **Think holistically**: Every assessment should consider the story in context of the whole project, not in isolation
-2. **Start state to end state**: The project is a journey. Every story should be a clear step on that journey
-3. **Don't rewrite stories**: Append sections to existing descriptions, never replace original content
-4. **Batch interactions**: Use batched approvals (5 at a time) rather than per-story confirmation for efficiency
-5. **Be specific about gaps**: "Missing error handling story" is better than "something might be missing"
-6. **Respect scope boundaries**: Don't suggest stories that belong in sibling projects
-7. **Forward-looking**: Assess whether the plan is clear enough, not whether the current implementation is correct
-8. **No meta-questions**: Never ask "should I continue?" — use the defined gates. Never print questions as plain text — always use AskUserQuestion
+### 4. Summary
+- Present table: stories assessed, improved, skipped (with reason), new stories created, moved to `Ready for Research`, and any remaining cross-project concerns.

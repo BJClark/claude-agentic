@@ -1,5 +1,14 @@
 # Plugin Data Strategies: settings.yml, Webhooks, Serverless
 
+## Contents
+
+- `settings.yml` — canonical schema
+- Webhook strategy
+- Static strategy
+- Plugin-merge
+- Skipping display / regeneration
+- Serverless — the `run(input)` contract
+
 Applies to the **Private Plugin** and **Recipe** paths (Serverless has its own contract, covered at the bottom). See [trmnl-overview.md](trmnl-overview.md) for which path to pick.
 
 ## `settings.yml` — canonical schema

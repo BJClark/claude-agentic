@@ -1,5 +1,14 @@
 # Principles (v2)
 
+## Contents
+
+- Core Rails
+- Lessons from 37signals OSS
+- In the Spirit of Eric Evans
+- In the Spirit of Nate Berkopec
+- Recurring Root Causes
+- Design-doc framing
+
 Thirty-three principles drawn from Rails convention, 37signals OSS (Campfire, Writebook, Fizzy), Domain-Driven Design (Evans), Rails performance (Berkopec), a set of recurring root-cause framings that cut across all of the above, and effective-design-doc practice for critiquing a proposed approach.
 
 Each principle has a stable id (`P01`…`P33`), a one-line rule, a `stack:` tag, a review prompt, and — where the Rails framing doesn't translate cleanly — a note for other stacks.

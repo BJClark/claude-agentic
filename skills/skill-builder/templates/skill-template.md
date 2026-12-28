@@ -1,77 +1,52 @@
 ---
 name: SKILL_NAME
-description: "WHAT_IT_DOES_THIRD_PERSON (e.g. 'Creates…', 'Audits…'). Use when TRIGGER_CONDITIONS. Triggers on 'PHRASE_1', 'PHRASE_2', 'PHRASE_3'."
-model: sonnet
-allowed-tools: TOOL_LIST
-argument-hint: [ARGUMENT_HINT]
+description: >-
+  THIRD_PERSON_SUMMARY_OF_WHAT_IT_DOES. Use when TRIGGER_CONDITIONS (e.g.
+  "natural phrase 1", "natural phrase 2"). Do not use for ADJACENT_TASK (use
+  ADJACENT_SKILL).
+compatibility: OPTIONAL_EXTERNAL_CLIS_OR_MCPS
+metadata:
+  category: CATEGORY
+  arguments: "[ARGUMENT_HINT]"
 ---
 
 # SKILL_TITLE
 
-PURPOSE_IN_ONE_PARAGRAPH: what the skill produces and why it matters. Put the rules that must survive compaction here, near the top.
+PURPOSE_IN_1_TO_2_SENTENCES: what the skill produces and why it matters.
 
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current 2>/dev/null || true`
-- **Last Commit**: !`git log -1 --oneline 2>/dev/null || true`
-- **Modified Files**: !`git status --short 2>/dev/null || true`
-
-## Initial Response
-
-1. **If parameters provided**: Read any referenced files completely, then begin Step 1
-2. **If no parameters**:
+```text
+Quick: INPUT → STEP_1 → STEP_2 → ARTIFACT
+Full:  INPUT → LOAD_PRIORS → STEP_1 → GATE → STEP_2 → ARTIFACT → HANDOFF*
 ```
-I'll help you BRIEF_ACTION_DESCRIPTION.
 
-Please provide:
-1. REQUIRED_INPUT_1
-2. REQUIRED_INPUT_2
+## Sizing: Quick vs Full
 
-Tip: Invoke directly: `/SKILL_NAME [args]`
-```
-Then wait for user input.
+*(Omit this table for simple single-path skills.)*
 
-## Process Steps
+| Path | When to use | What changes |
+|---|---|---|
+| **Quick** | Small, clear scope | Skip fan-out and optional artifacts; single review gate |
+| **Full** | Multi-step, ambiguous, or high-risk | Load all priors, run checks, confirm intermediate gates |
 
-### Step 1: FIRST_ACTION_NAME
+## Rules & Inline Contracts
 
-WHAT_THIS_STEP_DOES and WHY.
+Fold the 20% most-violated invariants from `references/` directly here so they hold even if an agent skips opening a reference file.
 
-1. ACTION_1 (fragile step: give the exact command, e.g. `gh pr view [n] --json title,body`)
-2. ACTION_2
-3. ACTION_3
+| Rule | Exact Contract / Why |
+|---|---|
+| **RULE_1** | EXACT_CONTRACT_AND_RATIONALE |
+| **RULE_2** | EXACT_CONTRACT_AND_RATIONALE |
 
-### Step 2: SECOND_ACTION_NAME
+## Workflow
 
-WHAT_THIS_STEP_DOES.
+### 1. FIRST_STEP
+- **Do**: Exact commands for fragile steps; heuristics for judgment steps.
+- **Gate**: Concrete evidence + tailored options (recommended first), never generic yes/no.
+- **Artifact**: Expected output path (link [templates/TEMPLATE.md](templates/TEMPLATE.md) if bundled).
 
-Get user input using AskUserQuestion:
-- **DECISION_LABEL**: QUESTION_TO_ASK
-- Options should cover: OPTION_1 (with context), OPTION_2 (with context), OPTION_3 (with context)
-
-Build the options from what you actually found. Don't use generic ones.
-
-### Step 3: THIRD_ACTION_NAME
-
-WHAT_THIS_STEP_DOES.
-
-Write output to `OUTPUT_PATH/YYYY-MM-DD-description.md`, using `${CLAUDE_SKILL_DIR}/templates/TEMPLATE.md` if one exists.
-
-### Step 4: Review & Confirm
-
-Present the results and confirm using AskUserQuestion:
-- **Confirm**: Ready to finalize?
-- Options should cover: OPTION_TAILORED_TO_RESULT, needs changes, cancel
+### 2. SECOND_STEP
+- **Do**: ACTION
+- **Artifact**: OUTPUT
 
 ## Troubleshooting
-
-- **FAILURE_SEEN_IN_BASELINE**: FIX
-
-## Guidelines
-
-Write these as standing rules for the whole task, and say why each one matters.
-
-1. **GUIDELINE_1**: EXPLANATION
-2. **GUIDELINE_2**: EXPLANATION
+- **FAILURE_SEEN_IN_BASELINE**: Concrete fix or escalation path.

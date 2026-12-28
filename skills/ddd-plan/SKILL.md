@@ -1,104 +1,57 @@
 ---
 name: ddd-plan
-description: "DDD Step 7 (Plan): convert completed DDD artifacts into phased implementation plans ready for /implement-plan. Use after discovery and design are finished and you need buildable plans. Triggers on 'plan DDD implementation', 'turn canvases into a plan', 'translate DDD to implementation'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion
-argument-hint: [domain-name]
+description: >-
+  Runs DDD Step 7 (Plan) to convert completed DDD artifacts in research/ddd/
+  (01 through 06) into one phased implementation plan per bounded context under
+  plans/YYYY-MM-DD-ddd-context.md, ordered by Core Domain priority and ready
+  for implement-plan. Use after DDD canvases are complete (e.g. "DDD Step 7",
+  "turn DDD canvases into plans", "plan DDD implementation"). Do not use for
+  planning a single ticket or tech spec (use create-plan) or writing canvases
+  (use ddd-define).
+metadata:
+  category: ddd
+  arguments: "[domain-name]"
 ---
 
 # DDD Step 7: Plan (DDD to Implementation)
 
-Ultrathink about the translation from domain model to implementation. Consider how aggregates map to code structures, how events flow through infrastructure, and how to phase work for incremental delivery.
+Convert completed DDD discovery artifacts into incremental, testable implementation plans compatible with `implement-plan`—one plan per bounded context, ordered by strategic priority.
 
-Convert all DDD artifacts into concrete implementation plans compatible with `/implement-plan`.
+```text
+01 Align → 02 Discover → 03 Decompose → 04 Strategize → 05 Connect → 06 Define → [07 Plan]
+01–06 artifacts → Confirm Core-first sequence → Map & phase → plans/YYYY-MM-DD-ddd-<context>.md
+```
 
-**Input**: $ARGUMENTS
+## Rules & Inline Contracts
 
-## Current Context
+| Rule | Exact Contract / Why |
+|---|---|
+| **Require all 6 priors** | Stop cleanly if any of `01-alignment.md` through `06-canvases.md` is missing—never fabricate plans without canvases. |
+| **One plan per context** | Keep each bounded context in its own `plans/YYYY-MM-DD-ddd-<context>.md` file. |
+| **Strategy governs build** | Apply CQRS/ES only where `04-strategy.md` justifies it; reflect buy/configure decisions for Generic sub-domains instead of custom builds. |
+| **Plan shape & tracing** | Use `## Phase N:` headings + separate `- [ ]` **Automated** and **Manual** checkboxes. Trace every phase back to exact `E#`/`C#` IDs, canvases, and context-map edges. |
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
+## Workflow
 
-## Prerequisites
+### 1. Read all prerequisites
+- **Do**: Read `research/ddd/01-alignment.md` through `06-canvases.md` completely.
+- **Gate**: Stop and report the missing step if any file is absent.
 
-ALL DDD artifacts must exist:
-- `research/ddd/01-alignment.md`
-- `research/ddd/02-event-catalog.md`
-- `research/ddd/03-sub-domains.md`
-- `research/ddd/04-strategy.md`
-- `research/ddd/05-context-map.md`
-- `research/ddd/06-canvases.md`
+### 2. Confirm implementation sequence
+- **Do**: Order from `04-strategy.md`: **Core** → **Supporting** → **Generic** (buy/configure where indicated).
+- **Gate**: Confirm order (keep, reorder, or skip contexts).
 
-## Process Steps
-
-### Step 1: Read All Artifacts
-
-Read ALL six DDD artifacts completely.
-
-### Step 2: Determine Implementation Sequence
-
-From `04-strategy.md`:
-1. Core contexts first — highest business value
-2. Supporting contexts that enable core
-3. Generic contexts last
-
-Present the implementation sequence table, then get confirmation using AskUserQuestion:
-- **Sequence check**: Does this implementation sequence make sense?
-- Options should cover: sequence correct, reorder contexts, skip some contexts
-
-Tailor options based on the specific contexts and their strategic priority.
-
-### Step 3: Map DDD Artifacts to Plan Sections
-
+### 3. Map artifacts & confirm phase outlines
 | DDD Artifact | Plan Section |
-|-------------|-------------|
-| Alignment | Overview, Desired End State, NOT Doing |
-| Event Catalog | Domain model phase content |
-| Sub-domains | Implementation scope per plan |
-| Strategy | Architecture decisions |
-| Context Map | Integration phases, ACL implementation |
-| BC Canvas | Domain model details, validation |
-| Aggregate Canvas | Aggregate implementation, state machines, tests |
+|---|---|
+| `01-alignment.md` | Overview, Desired End State, NOT Doing |
+| `02-event-catalog.md` | Domain model phases (`E#`/`C#`) |
+| `03-sub-domains.md` | Per-plan scope |
+| `04-strategy.md` | Architecture & build/buy decisions |
+| `05-context-map.md` | Integration phases & ACLs |
+| `06-canvases.md` | Aggregates, invariants, state machines, tests |
+- **Gate**: Present concise phase outlines per context and confirm.
 
-### Step 4: Present Plan Strategy Per Context
-
-For each context, present proposed phases, then get validation using AskUserQuestion:
-- **Phase review**: Does this phase strategy for [Context Name] look right?
-- Options should cover: phases look good, adjust phases, simplify
-
-Tailor options based on the specific context's architecture classification.
-
-### Step 5: Write Implementation Plans
-
-One plan per bounded context at `plans/YYYY-MM-DD-ddd-[context-name].md` using the standard plan template with phases, success criteria (automated + manual), and DDD artifact references.
-
-After writing all plans, get final confirmation using AskUserQuestion:
-- **Final review**: Implementation plans written for all contexts. Ready to finalize?
-- Options should cover: plans look good, revise specific plan, review all plans first
-
-Tailor options based on what was actually written.
-
-### Step 6: Present Summary
-
-```
-## Implementation Plans Created
-
-| Plan | Context | Architecture | Phases |
-|------|---------|-------------|--------|
-
-Implementation order:
-1. [First] -> `/implement-plan plans/YYYY-MM-DD-ddd-[name].md`
-2. [Second] -> after first is complete
-
-Each plan is compatible with `/implement-plan`.
-```
-
-## Guidelines
-
-1. **One plan per bounded context**: Don't combine contexts
-2. **Standard plan template format**: Compatible with `/implement-plan`
-3. **Architecture matches strategy**: CQRS/ES only where classified
-4. **Phases are incremental and testable**: Each has automated + manual verification
-5. **Trace to DDD artifacts**: Every item references its source (E1, C1, canvas)
-6. **Core contexts get detailed plans**: Supporting/generic more abbreviated
-7. **Create `plans/` directory** if it doesn't exist
+### 4. Write plans & summarize
+- **Artifact**: Create `plans/` if missing; write one plan per context (`plans/YYYY-MM-DD-ddd-<context>.md`; detailed for Core, lean for Supporting/Generic). Ask final review.
+- Present a summary table (`Plan | Context | Architecture | Phases`), recommended order, and next step: `implement-plan plans/YYYY-MM-DD-ddd-<first>.md`.

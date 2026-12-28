@@ -1,0 +1,27 @@
+scheme: billing
+title: Billing
+authority: ddd
+source: research/ddd/06-canvases.md#billing
+created: 2026-11-30
+concepts:
+  - id: billing/purchase-request
+    prefLabel: Purchase Request
+    hiddenLabel: [order]
+    definition: A buyer organization's request to purchase items, prior to approval.
+    status: accepted
+    source: research/ddd/06-canvases.md#billing
+    decisions: [2026-11-30-approval-state-on-purchase-request]
+    historyNote:
+      - "2026-11-30: adopted canonical name Purchase Request (decision 2026-11-30-approval-state-on-purchase-request)"
+  - id: billing/customer
+    prefLabel: Customer
+    hiddenLabel: [account]
+    definition: The buyer organization billed for approved Purchase Requests.
+    status: accepted
+    source: research/ddd/06-canvases.md#billing
+  - id: billing/user
+    prefLabel: User
+    hiddenLabel: [account]
+    definition: An individual person who authenticates to submit or review requests.
+    status: accepted
+    source: research/ddd/06-canvases.md#billing
