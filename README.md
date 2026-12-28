@@ -7,7 +7,6 @@ A collection of specialized skills, commands, and agents for Claude Code to help
 This toolkit provides:
 - **Skills**: All workflows live here — orchestrating pipelines (DDD, PM, QRSPI), simple operations (commit, validate-plan), and specialized tools. Supports isolated execution, auto-approved tools, and inter-step gates via `AskUserQuestion`.
 - **Agents**: Role-based sub-agents (developer, architect, qa-engineer, researcher, scout) and DDD Architect-family specialists. See `references/ROLES.md` for the full role taxonomy.
-- **Commands**: Empty — all commands have been migrated to skills. The `commands/` directory is retained for structural compatibility but contains no active files.
 
 ## Installation
 
@@ -31,7 +30,7 @@ cp -r claude-agentic/agents ~/.claude/
 cp -r claude-agentic/skills ~/.claude/
 ```
 
-Skills are available immediately — use `/ddd`, `/pm`, `/create-plan`, `/research-codebase`, etc. All workflows live in `skills/`; `commands/` is empty.
+Skills are available immediately — use `/ddd`, `/pm`, `/create-plan`, `/research-codebase`, etc. All workflows live in `skills/`.
 
 ### Cursor
 
@@ -43,7 +42,6 @@ git clone https://github.com/your-org/claude-agentic.git
 
 # Copy to your project's Cursor directory
 mkdir -p .cursor/prompts
-cp -r claude-agentic/commands/* .cursor/prompts/
 cp -r claude-agentic/agents/* .cursor/prompts/
 ```
 
@@ -62,7 +60,6 @@ git clone https://github.com/your-org/claude-agentic.git
 
 # Copy to Zed's prompt library
 mkdir -p ~/.config/zed/prompts
-cp -r claude-agentic/commands/* ~/.config/zed/prompts/
 cp -r claude-agentic/agents/* ~/.config/zed/prompts/
 ```
 
@@ -79,12 +76,9 @@ git clone https://github.com/your-org/claude-agentic.git
 # Copy to your project
 mkdir -p .opencode/agents
 cp -r claude-agentic/agents/* .opencode/agents/
-cp -r claude-agentic/commands/* .opencode/agents/
 ```
 
 Or configure globally in `~/.config/opencode/agents/`.
-
-Commands are available as `/command_name` in the Opencode interface.
 
 ### Conductor
 
@@ -95,12 +89,11 @@ Conductor loads agents from the `.conductor/` directory.
 git clone https://github.com/your-org/claude-agentic.git
 
 # Copy to your project
-mkdir -p .conductor/agents .conductor/commands
+mkdir -p .conductor/agents
 cp -r claude-agentic/agents/* .conductor/agents/
-cp -r claude-agentic/commands/* .conductor/commands/
 ```
 
-Agents and commands are automatically discovered on startup.
+Agents are automatically discovered on startup.
 
 ### Verification
 
@@ -119,7 +112,7 @@ If skills don't appear, restart your editor/CLI to reload configurations.
 
 ## Available Skills
 
-All workflows are skills (in `skills/`). The `commands/` directory is empty — all commands have been migrated to skills.
+All workflows are skills (in `skills/`).
 
 ### Planning & Design
 - **`/create-plan`** - Create detailed implementation plans through interactive research
