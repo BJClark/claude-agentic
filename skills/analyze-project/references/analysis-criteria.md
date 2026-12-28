@@ -1,5 +1,13 @@
 # Project Analysis Criteria
 
+## Contents
+
+- Story Assessment Checklist
+- Gap Analysis Dimensions
+- Triage Report Template
+- Story Improvement Process
+- Status Transition
+
 ## Story Assessment Checklist
 
 Evaluate every story against this project-level checklist:

@@ -1,50 +1,42 @@
 ---
 name: commit
-description: Create git commits with user approval and no Claude attribution
-model: sonnet
-disable-model-invocation: true
-allowed-tools: Read, Bash, AskUserQuestion
+description: >-
+  Creates clean, atomic git commits grouped by purpose after presenting exact
+  file lists and imperative commit messages for explicit user approval, with no
+  AI attribution or Co-Authored-By trailers. Only run when explicitly requested
+  by the user. Use when the user asks to commit session changes (e.g. "commit
+  these changes", "run /commit"). Do not use for writing PR descriptions (use
+  describe-pr) or watching CI (use babysit-pr).
+compatibility: Requires git.
+metadata:
+  category: git
+  invocation: manual
 ---
-
-**Flag**: This skill conflicts with the global harness instruction to append `Co-Authored-By: Claude` to commits. This skill sets `disable-model-invocation: true` to prevent model-level attribution. Per-repo behavior takes precedence; verify your CLAUDE.md or global settings don't override this.
 
 # Commit Changes
 
-You are tasked with creating git commits for the changes made during this session.
+Create atomic, human-authored git commits for the current session's changes after explicit user approval of exact files and commit messages.
 
-## Process:
+```text
+Inspect status & diff → Group into atomic commits → Confirm plan → Stage by path & commit → Verify log
+```
 
-1. **Think about what changed:**
-   - Review the conversation history and understand what was accomplished
-   - Run `git status` to see current changes
-   - Run `git diff` to understand the modifications
-   - Consider whether changes should be one commit or multiple logical commits
+## Rules & Inline Contracts
 
-2. **Plan your commit(s):**
-   - Identify which files belong together
-   - Draft clear, descriptive commit messages
-   - Use imperative mood in commit messages
-   - Focus on why the changes were made, not just what
+| Rule | Exact Contract / Why |
+|---|---|
+| **Explicit approval first** | Always show exact file paths and commit message(s) and wait before staging or committing. |
+| **No AI attribution** | Never add `Co-Authored-By`, `"Generated with ..."`, or any AI attribution trailers. |
+| **Stage explicitly** | Pass explicit file paths to `git add`—never `git add -A` or `git add .`. |
 
-3. **Present your plan to the user:**
-   - List the files you plan to add for each commit
-   - Show the commit message(s) you'll use
-   - Ask: "I plan to create [N] commit(s) with these changes. Shall I proceed?"
+## Workflow
 
-4. **Execute upon confirmation:**
-   - Use `git add` with specific files (never use `-A` or `.`)
-   - Create commits with your planned messages
-   - Show the result with `git log --oneline -n [number]`
+### 1. Inspect working tree
+- **Do**: Run `git status` and `git diff` alongside session context; decide whether changes form one commit or multiple logical, atomic commits.
 
-## Important:
-- **NEVER add co-author information or Claude attribution**
-- Commits should be authored solely by the user
-- Do not include any "Generated with Claude" messages
-- Do not add "Co-Authored-By" lines
-- Write commit messages as if the user wrote them
+### 2. Draft & confirm commit plan
+- **Do**: For each commit, list exact file paths and write an imperative commit message explaining *why*, not just *what*.
+- **Gate**: Ask: *"I plan to create [N] commit(s) with these changes. Shall I proceed?"* Wait for confirmation.
 
-## Remember:
-- You have the full context of what was done in this session
-- Group related changes together
-- Keep commits focused and atomic when possible
-- The user trusts your judgment - they asked you to commit
+### 3. Execute & verify
+- **Do**: Run `git add <file1> <file2> ...`, commit with the approved message(s), and show `git log --oneline -n <N>`.

@@ -1,86 +1,44 @@
 ---
 name: validate-plan
-description: Validate implementation against plan, verify success criteria, identify issues. Delegates heavy verification to the qa-engineer subagent; surfaces the report inline.
-model: sonnet
-allowed-tools: Read, Grep, Glob, Bash, Task, AskUserQuestion, TodoWrite
-argument-hint: [plan-file-path]
+description: >-
+  Validates finished code changes against an implementation plan file, running
+  all listed automated verification checks, comparing actual code to every
+  checked phase, and surfacing deviations, regressions, and remaining manual
+  checks. Use after implementation is complete to verify fidelity to the plan
+  (e.g. "validate this plan", "check if code matches plans/...", "verify all
+  plan checkboxes"). Do not use for executing remaining plan phases (use
+  implement-plan), revising the plan (use iterate-plan), or interactive Chrome
+  QA (use qa).
+compatibility: Uses git and the repo's test/lint commands; optional subagent delegation.
+metadata:
+  category: review
+  arguments: "[plan-file-path]"
 ---
 
 # Validate Plan
 
-You are tasked with validating that an implementation plan was correctly executed. The heavy verification work (running checks, parallel research) is delegated to the `qa-engineer` subagent; only the report surfaces inline.
+Audit completed code changes against every phase, criterion, and automated check in a plan file—without changing scope or faking unrun manual checks.
 
-**Input**: $ARGUMENTS
-
-## Step 1: Read the Plan
-
-1. **Locate the plan**:
-   - If plan path provided in $ARGUMENTS, use it
-   - Otherwise, search `plans/` for recent plan files or ask user
-2. **Read the plan file completely** — note all phases, checklist items, success criteria, and automated verification commands
-
-## Step 2: Delegate Verification to qa-engineer
-
-Spawn a `qa-engineer` Task subagent with this contract:
-
-```
-You are a senior staff-level code reviewer. Validate that the implementation plan was correctly executed.
-
-Plan path: [PLAN_PATH]
-
-Contract:
-1. Read the plan file fully
-2. For each phase: check completion status (look for - [x] checkmarks), verify actual code matches claimed completion
-3. Run ALL automated verification commands listed in the plan's "Automated Verification" sections
-4. Spawn parallel Tasks (researcher subagent) as needed to investigate specific areas:
-   - Database/schema changes
-   - Code changes per file
-   - Test coverage
-5. Generate a comprehensive validation report covering:
-   - Phase-by-phase implementation status (pass/fail)
-   - Automated verification results (each command + pass/fail)
-   - Deviations from plan (list each)
-   - Potential issues found — report every one you find, including low-severity or uncertain ones; do not pre-filter. Tag each with severity (critical/major/minor) and confidence (high/medium/low) so the summary in Step 3 can prioritize.
-   - Manual testing steps required
-6. Return the full validation report as your output — nothing else
+```text
+Locate & read plan → Run all automated checks & inspect diffs → Present PASS/PARTIAL/FAIL summary + findings
 ```
 
-## Step 3: Surface the Report
+## Rules & Inline Contracts
 
-Present the qa-engineer's validation report inline. Add a brief executive summary at the top:
+| Rule | Exact Contract / Why |
+|---|---|
+| **Report every finding** | Tag all deviations/issues with severity (`critical` / `major` / `minor`) and confidence (`high` / `medium` / `low`); do not pre-filter. |
+| **Run every listed check** | Execute all **Automated Verification** commands and report exact pass/fail output. |
+| **Manual stays manual** | Leave unrun manual checks clearly marked as awaiting human verification. |
+| **Never guess the plan** | If omitted and multiple files exist in `plans/`, list candidates and ask. |
 
-```markdown
-## Validation Summary: [Plan Name]
+## Workflow
 
-**Overall status**: [PASS / PARTIAL / FAIL]
-**Phases complete**: N of M
-**Automated checks**: N passed, M failed
+### 1. Locate & read plan
+- **Do**: Locate the provided plan (or search `plans/` and `thoughts/shared/plans/`; ask if ambiguous). Read it in full for phases, `- [x]`/`- [ ]` checkboxes, automated commands, and manual steps.
 
----
-[qa-engineer full report below]
-```
+### 2. Verify implementation
+- **Do**: Delegate to `qa-engineer` if supported (or inspect directly read-only): verify actual code matches every checked phase, run every listed automated check, inspect schema/diffs/test coverage/error handling, and record all deviations and unrun manual checks.
 
-## Guidelines
-
-1. **Report every deviation and potential issue found** — do not pre-filter for importance; severity/confidence tags let the reader prioritize
-2. **Run all automated checks** — don't skip verification commands
-3. **Think critically** — question if the implementation truly solves the problem
-
-## Validation Checklist
-
-Always verify:
-- [ ] All phases marked complete are actually done
-- [ ] Automated tests pass
-- [ ] Code follows existing patterns
-- [ ] No regressions introduced
-- [ ] Error handling is robust
-- [ ] Documentation updated if needed
-- [ ] Manual test steps are clear
-
-## Relationship to Other Skills
-
-Recommended workflow:
-1. `/implement-plan` — Execute the implementation
-2. `/commit` — Create atomic commits for changes
-3. `/validate-plan` — Verify implementation correctness (this skill)
-4. `/describe-pr` — Generate PR description
+### 3. Present summary & report
+- **Artifact**: Executive summary (`Overall status: PASS | PARTIAL | FAIL`, `Phases complete`, `Automated checks`, `Manual checks awaiting human verification`) above the full phase-by-phase report. Typical sequence: `implement-plan` → `commit` → `validate-plan` → `describe-pr`.

@@ -1,12 +1,13 @@
-# Claude Agentic Commands, Skills & Agents
+# Agentic Skills & Agents
 
-A collection of specialized skills, commands, and agents for Claude Code to help with software development workflows including planning, research, implementation, and PR management.
+A collection of 37 portable, human-readable Agent Skills (following the [Agent Skills open standard](https://agentskills.io)) and role-based agents for software development workflows including planning, research, DDD, implementation, review, and PR management. Works across Claude Code, Cursor, Antigravity, Codex, OpenCode, and Zed.
 
 ## Overview
 
 This toolkit provides:
-- **Skills**: All workflows live here — orchestrating pipelines (DDD, PM, QRSPI), simple operations (commit, validate-plan), and specialized tools. Supports isolated execution, auto-approved tools, and inter-step gates via `AskUserQuestion`.
-- **Agents**: Role-based sub-agents (developer, architect, qa-engineer, researcher, scout) and DDD Architect-family specialists. See `references/ROLES.md` for the full role taxonomy.
+- **Skills**: All workflows live in `skills/`, written with portable `agentskills.io` frontmatter (`name`, `description`, `compatibility`, `metadata`) and plain-English runbooks covering planning, research, implementation, review, DDD, PM, and Linear workflows.
+- **Agents**: Role-based sub-agents (`developer`, `architect`, `qa-engineer`, `researcher`, `scout`) and DDD Architect-family specialists. See [references/ROLES.md](references/ROLES.md) for the full role taxonomy.
+- **Eval Suite**: Spec lint, trigger evals, and output evals in `evals/` and `scripts/evals/` (kept outside `skills/` so `scripts/install.sh` never copies eval clutter).
 
 ## Installation
 
@@ -25,12 +26,16 @@ bash claude-agentic/scripts/install.sh
 Or copy manually:
 
 ```bash
-mkdir -p ~/.claude
-cp -r claude-agentic/agents ~/.claude/
-cp -r claude-agentic/skills ~/.claude/
+mkdir -p ~/.claude/agents ~/.claude/skills
+cp -r claude-agentic/agents/* claude-agentic/plugins/*/agents/* ~/.claude/agents/
+cp -r claude-agentic/skills/* claude-agentic/plugins/*/skills/* ~/.claude/skills/
 ```
 
-Skills are available immediately — use `/ddd`, `/pm`, `/create-plan`, `/research-codebase`, etc. All workflows live in `skills/`.
+Skills are available immediately — use `/ddd`, `/pm`, `/create-plan`, `/research-codebase`, etc. Most live in `skills/`; the domain design ones are in `plugins/domain-design/`.
+
+### Claude Desktop and claude.ai
+
+The domain design skills (`/ddd`, `/grill-me`, `/ubiquitous-language`, `/pm`) are also a plugin. On your plugins page, choose **Add > Add marketplace**, enter `BJClark/claude-agentic`, and install Domain Design. The other skills need a code checkout and a terminal, so they stay in Claude Code. See [the plugin's README](plugins/domain-design/README.md).
 
 ### Cursor
 
@@ -349,25 +354,45 @@ Most skills follow this pattern:
 ### Creating Custom Skills
 
 1. Create a new directory in `skills/` (e.g., `skills/my-skill/`)
-2. Create `skills/my-skill/SKILL.md` with frontmatter and body
-3. Add `name:`, `description:`, `model:`, and `allowed-tools:` to frontmatter
-4. Write skill instructions in markdown
+2. Create `skills/my-skill/SKILL.md` with portable `agentskills.io` frontmatter (`name`, `description`, optional `license`, `compatibility`, `metadata`)
+3. Write concise, human-readable instructions (`## Core Rules`, `## Inputs`, numbered `## Workflow`) and move deep material into `references/` and `templates/`
 
 Example:
-```markdown
+```yaml
 ---
 name: my-skill
-description: Does something specific
-model: sonnet
-allowed-tools: Read, Grep, AskUserQuestion
+description: >-
+  Creates something specific. Use when the user asks to do X (e.g. "do X",
+  "set up X"). Do not use for adjacent task Y (use other-skill).
+compatibility: Requires git.
+metadata:
+  category: planning
+  arguments: "[target]"
 ---
 
 # My Skill
 
-Instructions for Claude on what to do...
+Clear 2–3 sentence overview...
 ```
 
-**Key rule**: If your skill uses `AskUserQuestion` for gates, do NOT add `context: fork` — forked skills cannot use `AskUserQuestion`. Run inline instead.
+## Evaluating Skills
+
+Three stdlib-only evaluation layers live in `evals/` and `scripts/evals/`:
+
+```bash
+# 1. Agent Skills spec & readability lint
+python3 scripts/evals/lint_skills.py
+
+# 2. Trigger routing evals (offline BM25 or live LLM via --mode claude|openai)
+python3 scripts/evals/run_trigger_evals.py --mode offline --show-misses
+
+# 3. Output / behavioral eval validation and export
+python3 scripts/evals/run_output_evals.py --validate
+python3 scripts/evals/run_output_evals.py --export-skill-creator create-plan \
+  --out ~/.cache/skill-evals/create-plan-workspace/evals.json
+```
+
+See [scripts/evals/README.md](scripts/evals/README.md) for live LLM evaluation and export details.
 
 ### Creating Custom Agents
 

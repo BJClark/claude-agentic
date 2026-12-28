@@ -1,5 +1,13 @@
 # Explicit Architecture in Hanami
 
+## Contents
+
+- 1. The two axes · 2. Mapping table · 3. Layout · 4. Ports without interfaces
+- 5. Contracts · 6. Application layer = Operations · 7. Domain layer · 8. Two paths
+- 9. Decoupling components · 10. Event sourcing · 11. Ledgers, not balances
+- 12. Atomicity · 13. Fitness functions · 14. Testing · 15. Where this strains
+- 16. Adoption sequence · 17. Rules cheat sheet
+
 A design guide for building a Hanami 2.x/3.x app that deliberately implements Herberto Graça's **Explicit Architecture** (DDD + Ports & Adapters + Onion + Clean + CQRS).
 
 > Source material:

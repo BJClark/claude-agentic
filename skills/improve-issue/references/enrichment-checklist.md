@@ -2,6 +2,16 @@
 
 A Definition-of-Ready checklist split in two tiers: **Core** items are always considered; **Contextual** items fire only when the ticket's type/signals call for them (see Ticket-Type Triage below).
 
+## Contents
+
+- Ticket-Type Triage
+- Quality Assessment Criteria — Core
+- Quality Assessment Criteria — Contextual
+- Interactive Clarification Patterns
+- Artifact Search
+- Preview & Confirm Template
+- Update Procedures
+
 ## Ticket-Type Triage (run first)
 
 Before asking any clarification questions, classify the ticket from its title, body, labels, and any linked work. Pick the closest type — this gates which contextual DoR items apply.

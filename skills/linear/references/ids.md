@@ -1,5 +1,14 @@
 # Linear Reference IDs
 
+## Contents
+
+- Workspaces
+- Stellar
+- Kickplan
+- Meerkat
+- Workflow
+- Tagging Users
+
 ## Workspaces
 
 This repo works across three Linear workspaces: Stellar, Kickplan, and Meerkat. Each has its own teams, workflow state IDs, and user IDs. The MCP tools are namespaced: `linear_stellar_*`, `linear_kickplan_*`, `linear_meerkat_*`.

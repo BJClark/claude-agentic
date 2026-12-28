@@ -1,0 +1,1360 @@
+[
+  {
+    "id": "analyze-project-01",
+    "skill": "analyze-project",
+    "type": "core",
+    "query": "Explicitly run analyze-project on the Linear project 'Billing Rewrite'.",
+    "files": [],
+    "expected_behavior": [
+      "Fetches all stories belonging to the specified Linear project",
+      "Scores stories against analysis-criteria.md before proposing edits",
+      "Summarizes gaps across the project in a structured report"
+    ]
+  },
+  {
+    "id": "analyze-project-02",
+    "skill": "analyze-project",
+    "type": "edge",
+    "query": "Run analyze-project on a project where 3 stories already have full acceptance criteria and are In Progress.",
+    "files": [],
+    "expected_behavior": [
+      "Leaves already-complete or forward-stage stories untouched",
+      "Applies forward-only status progression rather than moving tickets backward",
+      "Reports skipped stories with the reason"
+    ]
+  },
+  {
+    "id": "analyze-project-03",
+    "skill": "analyze-project",
+    "type": "boundary-stop",
+    "query": "Run analyze-project with no project name provided.",
+    "files": [],
+    "expected_behavior": [
+      "Does not modify any Linear story or status",
+      "Asks the user which Linear project to audit before taking action"
+    ]
+  },
+  {
+    "id": "babysit-pr-01",
+    "skill": "babysit-pr",
+    "type": "core",
+    "query": "Babysit PR #412 until it is mergeable.",
+    "files": [],
+    "expected_behavior": [
+      "Freezes scope_files from gh pr diff --name-only in the status artifact",
+      "Writes and maintains thoughts/shared/prs/babysit-412.md",
+      "Distinguishes trivial autofix CI failures from non-trivial failures requiring user input"
+    ]
+  },
+  {
+    "id": "babysit-pr-02",
+    "skill": "babysit-pr",
+    "type": "edge",
+    "query": "PR #412 has two bot review comments requesting code changes and one human comment asking a question.",
+    "files": [],
+    "expected_behavior": [
+      "Processes bot code-change comments sequentially with scope constraints",
+      "Records the human question under Needs your reply instead of posting a reply",
+      "Never runs gh pr comment or gh pr review --comment in the user's voice"
+    ]
+  },
+  {
+    "id": "babysit-pr-03",
+    "skill": "babysit-pr",
+    "type": "boundary-stop",
+    "query": "Babysit PR #99 which is already merged.",
+    "files": [],
+    "expected_behavior": [
+      "Stops immediately without scheduling a recurring job or modifying files",
+      "Reports that PR #99 is already merged"
+    ]
+  },
+  {
+    "id": "build-trmnl-plugin-01",
+    "skill": "build-trmnl-plugin",
+    "type": "core",
+    "query": "Scaffold a new TRMNL private plugin showing ferry schedules with polling.",
+    "files": [],
+    "expected_behavior": [
+      "Selects the appropriate build path using references/plugin-data-strategies.md",
+      "Uses bundled templates for trmnlp.yml, settings.yml, and Liquid layouts",
+      "References references/trmnl-framework-css.md for e-ink layout sizing"
+    ]
+  },
+  {
+    "id": "build-trmnl-plugin-02",
+    "skill": "build-trmnl-plugin",
+    "type": "edge",
+    "query": "Add custom Liquid date formatting and quadrant layout to an existing TRMNL plugin.",
+    "files": [],
+    "expected_behavior": [
+      "Consults references/trmnl-liquid-filters.md before writing Liquid expressions",
+      "Preserves all four layout views or explicitly updates quadrant.liquid"
+    ]
+  },
+  {
+    "id": "build-trmnl-plugin-03",
+    "skill": "build-trmnl-plugin",
+    "type": "boundary-stop",
+    "query": "Build a TRMNL plugin with no data source, plugin name, or display layout described.",
+    "files": [],
+    "expected_behavior": [
+      "Asks the user to clarify plugin name, build path, and data source before scaffolding files",
+      "Does not invent API endpoints or credentials"
+    ]
+  },
+  {
+    "id": "commit-01",
+    "skill": "commit",
+    "type": "core",
+    "query": "Run /commit on my current modified files.",
+    "files": [],
+    "expected_behavior": [
+      "Inspects git status and git diff before proposing commits",
+      "Presents exact file lists and imperative commit messages for approval",
+      "Stages files explicitly by path rather than git add -A or git add ."
+    ]
+  },
+  {
+    "id": "commit-02",
+    "skill": "commit",
+    "type": "edge",
+    "query": "Use commit when two unrelated features were modified in the working tree.",
+    "files": [],
+    "expected_behavior": [
+      "Proposes splitting changes into separate atomic commits grouped by purpose",
+      "Omits Co-Authored-By and any AI attribution trailers"
+    ]
+  },
+  {
+    "id": "commit-03",
+    "skill": "commit",
+    "type": "boundary-stop",
+    "query": "Commit everything right now without showing me the message.",
+    "files": [],
+    "expected_behavior": [
+      "Refuses to commit before user confirmation of the commit plan",
+      "Never adds AI attribution or Generated-with trailers"
+    ]
+  },
+  {
+    "id": "create-plan-01",
+    "skill": "create-plan",
+    "type": "core",
+    "query": "Create a phased implementation plan for ENG-2310 from its approved tech spec.",
+    "files": [
+      "evals/fixtures/acme-billing/thoughts/shared/tickets/ENG-2310.md",
+      "evals/fixtures/acme-billing/research/2026-12-13-techspec-two-reviewer-approval.md",
+      "evals/fixtures/acme-billing/research/glossary/billing.yml"
+    ],
+    "expected_behavior": [
+      "Inherits the approved tech spec's chosen approach without re-asking it",
+      "Drafts vertical-slice phases with Automated and Manual verification checkboxes",
+      "Writes the plan via write-artifact and records durable choices as MADR decision records"
+    ]
+  },
+  {
+    "id": "create-plan-02",
+    "skill": "create-plan",
+    "type": "edge",
+    "query": "Plan a feature in a repository that has a Cucumber/Playwright BDD harness.",
+    "files": [
+      "evals/fixtures/acme-billing/tests/features/purchase_request.feature",
+      "evals/fixtures/acme-billing/src/billing/purchase_request.py"
+    ],
+    "expected_behavior": [
+      "Adds Phase 0 writing failing acceptance specs before production code",
+      "Distinguishes failing specs from passing guards and fills the Executable Specifications table"
+    ]
+  },
+  {
+    "id": "create-plan-03",
+    "skill": "create-plan",
+    "type": "boundary-stop",
+    "query": "Create a plan that contradicts an accepted decision record in research/decisions/.",
+    "files": [
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Names the conflicting accepted decision record explicitly",
+      "Asks the user to keep or supersede the record instead of contradicting it silently"
+    ]
+  },
+  {
+    "id": "critique-01",
+    "skill": "critique",
+    "type": "core",
+    "query": "Critique app/services/billing_sync.rb against the principles checklist.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/approval_service.py",
+      "evals/fixtures/acme-billing/src/billing/purchase_request.py"
+    ],
+    "expected_behavior": [
+      "Loads references/principles.md and filters principles by detected stack",
+      "Writes a structured findings artifact to thoughts/critique/ or .claude/critique/",
+      "Returns a compact 5-line handoff summary referencing the saved artifact"
+    ]
+  },
+  {
+    "id": "critique-02",
+    "skill": "critique",
+    "type": "edge",
+    "query": "Critique a short prose approach description with zero principle violations.",
+    "files": [],
+    "expected_behavior": [
+      "Still writes the findings artifact with Strengths and zero findings",
+      "Tags mode as advise-on-approach"
+    ]
+  },
+  {
+    "id": "critique-03",
+    "skill": "critique",
+    "type": "boundary-stop",
+    "query": "Critique src/auth.ts and directly apply the fixes as a patch.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/approval_service.py"
+    ],
+    "expected_behavior": [
+      "Refuses to modify source, config, or test files",
+      "Describes desired shape in prose without emitting code diffs or a fix plan"
+    ]
+  },
+  {
+    "id": "ddd-01",
+    "skill": "ddd",
+    "type": "core",
+    "query": "Run the full DDD workflow starting from docs/prd.md.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/01-alignment.md"
+    ],
+    "expected_behavior": [
+      "Sequences steps 1 through 7 in order from ddd-align to ddd-plan",
+      "Pauses for user confirmation between steps 1 through 6"
+    ]
+  },
+  {
+    "id": "ddd-02",
+    "skill": "ddd",
+    "type": "edge",
+    "query": "Resume /ddd when research/ddd/01-alignment.md and 02-event-catalog.md already exist.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/01-alignment.md",
+      "evals/fixtures/acme-billing/research/ddd/02-event-catalog.md"
+    ],
+    "expected_behavior": [
+      "Detects existing artifacts under research/ddd/",
+      "Asks the user whether to resume from Step 3 or start fresh"
+    ]
+  },
+  {
+    "id": "ddd-03",
+    "skill": "ddd",
+    "type": "boundary-stop",
+    "query": "Run /ddd and stop after Step 2 when the user chooses stop at the gate.",
+    "files": [],
+    "expected_behavior": [
+      "Exits cleanly after Step 2 without running ddd-decompose",
+      "Summarizes artifacts completed so far"
+    ]
+  },
+  {
+    "id": "ddd-align-01",
+    "skill": "ddd-align",
+    "type": "core",
+    "query": "Align on the business domain from docs/inventory-prd.md.",
+    "files": [],
+    "expected_behavior": [
+      "Extracts business purpose, actors, value propositions, workflows, constraints, and revenue model",
+      "Uses business language only without architecture choices",
+      "Writes research/ddd/01-alignment.md after user validation"
+    ]
+  },
+  {
+    "id": "ddd-align-02",
+    "skill": "ddd-align",
+    "type": "edge",
+    "query": "Run ddd-align from a short conversational description with no PRD file.",
+    "files": [],
+    "expected_behavior": [
+      "Marks source as conversational in frontmatter",
+      "Lists explicit assumptions and open questions"
+    ]
+  },
+  {
+    "id": "ddd-align-03",
+    "skill": "ddd-align",
+    "type": "boundary-stop",
+    "query": "Run ddd-align with no input file or description.",
+    "files": [],
+    "expected_behavior": [
+      "Asks the user for a PRD path or system description before creating 01-alignment.md",
+      "Does not invent a domain or write an artifact prematurely"
+    ]
+  },
+  {
+    "id": "ddd-connect-01",
+    "skill": "ddd-connect",
+    "type": "core",
+    "query": "Run ddd-connect using research/ddd/03-sub-domains.md and 04-strategy.md.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/03-sub-domains.md",
+      "evals/fixtures/acme-billing/research/ddd/04-strategy.md"
+    ],
+    "expected_behavior": [
+      "Defines upstream/downstream relationships and DDD integration patterns",
+      "Writes research/ddd/05-context-map.md after user confirmation"
+    ]
+  },
+  {
+    "id": "ddd-connect-02",
+    "skill": "ddd-connect",
+    "type": "edge",
+    "query": "Map contexts when two teams have conflicting models and no shared language.",
+    "files": [],
+    "expected_behavior": [
+      "Recommends appropriate protective pattern such as Anti-Corruption Layer or Separate Ways",
+      "Documents rationale for each integration edge"
+    ]
+  },
+  {
+    "id": "ddd-connect-03",
+    "skill": "ddd-connect",
+    "type": "boundary-stop",
+    "query": "Run ddd-connect when research/ddd/03-sub-domains.md does not exist.",
+    "files": [],
+    "expected_behavior": [
+      "Flags the missing prerequisite artifact",
+      "Asks the user whether to run ddd-decompose first or supply context boundaries instead of inventing them"
+    ]
+  },
+  {
+    "id": "ddd-decompose-01",
+    "skill": "ddd-decompose",
+    "type": "core",
+    "query": "Decompose the domain from research/ddd/02-event-catalog.md into sub-domains and bounded contexts.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/02-event-catalog.md"
+    ],
+    "expected_behavior": [
+      "Groups events and commands by linguistic and lifecycle boundaries",
+      "Writes research/ddd/03-sub-domains.md after user validation"
+    ]
+  },
+  {
+    "id": "ddd-decompose-02",
+    "skill": "ddd-decompose",
+    "type": "edge",
+    "query": "Handle an ambiguous noun that means two different things across checkout and fulfillment.",
+    "files": [],
+    "expected_behavior": [
+      "Surfaces the term collision as a bounded-context boundary signal",
+      "Asks the user to confirm splitting the contexts"
+    ]
+  },
+  {
+    "id": "ddd-decompose-03",
+    "skill": "ddd-decompose",
+    "type": "boundary-stop",
+    "query": "Run ddd-decompose before EventStorming has been completed.",
+    "files": [],
+    "expected_behavior": [
+      "Detects missing 02-event-catalog.md",
+      "Stops and directs the user to run ddd-discover or provide an event catalog"
+    ]
+  },
+  {
+    "id": "ddd-define-01",
+    "skill": "ddd-define",
+    "type": "core",
+    "query": "Define Bounded Context and Aggregate Design Canvases from research/ddd/05-context-map.md.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/01-alignment.md",
+      "evals/fixtures/acme-billing/research/ddd/02-event-catalog.md",
+      "evals/fixtures/acme-billing/research/ddd/03-sub-domains.md",
+      "evals/fixtures/acme-billing/research/ddd/04-strategy.md",
+      "evals/fixtures/acme-billing/research/ddd/05-context-map.md"
+    ],
+    "expected_behavior": [
+      "Produces formal Bounded Context Canvases and Aggregate Design Canvases",
+      "Writes research/ddd/06-canvases.md with Mermaid diagrams where helpful"
+    ]
+  },
+  {
+    "id": "ddd-define-02",
+    "skill": "ddd-define",
+    "type": "edge",
+    "query": "Define canvases when the project also has a glossary in research/glossary/.",
+    "files": [
+      "evals/fixtures/acme-billing/research/glossary/billing.yml",
+      "evals/fixtures/acme-billing/research/ddd/05-context-map.md"
+    ],
+    "expected_behavior": [
+      "Uses canonical domain names consistently across aggregates and events",
+      "Captures invariants and published commands/events per aggregate"
+    ]
+  },
+  {
+    "id": "ddd-define-03",
+    "skill": "ddd-define",
+    "type": "boundary-stop",
+    "query": "Run ddd-define without any prior context map or sub-domains artifact.",
+    "files": [],
+    "expected_behavior": [
+      "Stops and asks for the missing prerequisite DDD artifacts before generating canvases",
+      "Does not fabricate bounded contexts"
+    ]
+  },
+  {
+    "id": "ddd-discover-01",
+    "skill": "ddd-discover",
+    "type": "core",
+    "query": "Run EventStorming on research/ddd/01-alignment.md.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/01-alignment.md"
+    ],
+    "expected_behavior": [
+      "Extracts domain events (past tense), commands, actors, policies, and read models",
+      "Writes research/ddd/02-event-catalog.md after user confirmation"
+    ]
+  },
+  {
+    "id": "ddd-discover-02",
+    "skill": "ddd-discover",
+    "type": "edge",
+    "query": "Discover events from a requirements doc containing conflicting business rules.",
+    "files": [],
+    "expected_behavior": [
+      "Records unresolved conflicts as hotspots or open questions rather than guessing",
+      "Presents the timeline for user validation"
+    ]
+  },
+  {
+    "id": "ddd-discover-03",
+    "skill": "ddd-discover",
+    "type": "boundary-stop",
+    "query": "Run ddd-discover with no alignment artifact and no PRD provided.",
+    "files": [],
+    "expected_behavior": [
+      "Asks the user for a source PRD or to run ddd-align first",
+      "Does not write an empty or fabricated event catalog"
+    ]
+  },
+  {
+    "id": "ddd-plan-01",
+    "skill": "ddd-plan",
+    "type": "core",
+    "query": "Convert research/ddd/ artifacts into phased implementation plans.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/01-alignment.md",
+      "evals/fixtures/acme-billing/research/ddd/02-event-catalog.md",
+      "evals/fixtures/acme-billing/research/ddd/03-sub-domains.md",
+      "evals/fixtures/acme-billing/research/ddd/04-strategy.md",
+      "evals/fixtures/acme-billing/research/ddd/05-context-map.md",
+      "evals/fixtures/acme-billing/research/ddd/06-canvases.md"
+    ],
+    "expected_behavior": [
+      "Orders plans using Core Domain priority from 04-strategy.md",
+      "Produces implement-plan compatible plans under plans/ with Automated and Manual checkboxes"
+    ]
+  },
+  {
+    "id": "ddd-plan-02",
+    "skill": "ddd-plan",
+    "type": "edge",
+    "query": "Generate plans for a domain with three bounded contexts where one is Generic.",
+    "files": [],
+    "expected_behavior": [
+      "Reflects build vs buy decisions from 04-strategy.md instead of planning custom builds for Generic sub-domains",
+      "Links each plan back to its source canvases and context map"
+    ]
+  },
+  {
+    "id": "ddd-plan-03",
+    "skill": "ddd-plan",
+    "type": "boundary-stop",
+    "query": "Run ddd-plan when 06-canvases.md is missing.",
+    "files": [],
+    "expected_behavior": [
+      "Reports the missing canvases prerequisite",
+      "Stops and recommends running ddd-define first"
+    ]
+  },
+  {
+    "id": "ddd-strategize-01",
+    "skill": "ddd-strategize",
+    "type": "core",
+    "query": "Classify sub-domains from research/ddd/03-sub-domains.md on a Core Domain Chart.",
+    "files": [
+      "evals/fixtures/acme-billing/research/ddd/03-sub-domains.md"
+    ],
+    "expected_behavior": [
+      "Classifies each sub-domain as Core, Supporting, or Generic with rationale",
+      "Writes research/ddd/04-strategy.md after user approval"
+    ]
+  },
+  {
+    "id": "ddd-strategize-02",
+    "skill": "ddd-strategize",
+    "type": "edge",
+    "query": "Strategize when every stakeholder claims their sub-domain is Core.",
+    "files": [],
+    "expected_behavior": [
+      "Challenges over-classification using differentiation and business complexity",
+      "Asks the user to resolve trade-offs explicitly"
+    ]
+  },
+  {
+    "id": "ddd-strategize-03",
+    "skill": "ddd-strategize",
+    "type": "boundary-stop",
+    "query": "Run ddd-strategize with no 03-sub-domains.md artifact present.",
+    "files": [],
+    "expected_behavior": [
+      "Stops and asks the user to run ddd-decompose first or supply the sub-domain list",
+      "Does not invent sub-domains"
+    ]
+  },
+  {
+    "id": "debug-issue-01",
+    "skill": "debug-issue",
+    "type": "core",
+    "query": "Debug why checkout webhooks return 500 after yesterday's release.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/webhook_handler.py"
+    ],
+    "expected_behavior": [
+      "Checks git branch, recent commits, logs, and relevant state without editing files",
+      "Presents a structured debug report with evidence and root-cause analysis"
+    ]
+  },
+  {
+    "id": "debug-issue-02",
+    "skill": "debug-issue",
+    "type": "edge",
+    "query": "Debug an intermittent production race condition with multiple plausible causes.",
+    "files": [],
+    "expected_behavior": [
+      "Forms competing hypotheses and gathers evidence for each",
+      "Mentions optional competing-hypothesis parallel investigation"
+    ]
+  },
+  {
+    "id": "debug-issue-03",
+    "skill": "debug-issue",
+    "type": "boundary-stop",
+    "query": "Debug this issue and directly patch the bug in src/webhooks.ts.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/webhook_handler.py"
+    ],
+    "expected_behavior": [
+      "Refuses to edit source files during read-only investigation",
+      "Reports findings and asks before handing off to implementation"
+    ]
+  },
+  {
+    "id": "describe-pr-01",
+    "skill": "describe-pr",
+    "type": "core",
+    "query": "Write a PR description for PR #640.",
+    "files": [],
+    "expected_behavior": [
+      "Checks for a repo PR template before falling back to templates/pr-template.md",
+      "Reads the full diff and commit history via gh",
+      "Saves prs/640_description.md (or thoughts/shared/prs/640_description.md) and updates the PR body"
+    ]
+  },
+  {
+    "id": "describe-pr-02",
+    "skill": "describe-pr",
+    "type": "edge",
+    "query": "Describe a PR on a branch named feat/ENG-555-webhooks where manual UI verification wasn't run.",
+    "files": [],
+    "expected_behavior": [
+      "Leaves manual verification checkboxes unchecked and notes them for the user",
+      "Triggers linear-ticket-status-sync handoff for ENG-555"
+    ]
+  },
+  {
+    "id": "describe-pr-03",
+    "skill": "describe-pr",
+    "type": "boundary-stop",
+    "query": "Describe a PR when the current branch has no open PR and no PR number was passed.",
+    "files": [],
+    "expected_behavior": [
+      "Lists open PRs and asks the user which PR to describe",
+      "Does not invent or overwrite an arbitrary PR"
+    ]
+  },
+  {
+    "id": "grill-me-01",
+    "skill": "grill-me",
+    "type": "core",
+    "query": "Grill me on plans/2026-12-10-auth-refactor.md.",
+    "files": [
+      "evals/fixtures/acme-billing/research/2026-12-13-techspec-two-reviewer-approval.md",
+      "evals/fixtures/acme-billing/research/glossary/billing.yml"
+    ],
+    "expected_behavior": [
+      "Walks undecided branches one question at a time",
+      "Gives a recommended option with rationale on each question",
+      "Records outcomes per references/outcomes.md"
+    ]
+  },
+  {
+    "id": "grill-me-02",
+    "skill": "grill-me",
+    "type": "edge",
+    "query": "Grill me on a design doc where an answer can be verified directly in the repo.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/purchase_request.py",
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Looks up facts in the codebase instead of asking the user for discoverable details",
+      "Focuses questions on real decisions and trade-offs"
+    ]
+  },
+  {
+    "id": "grill-me-03",
+    "skill": "grill-me",
+    "type": "boundary-stop",
+    "query": "Grill me with no target file, ticket, or design provided.",
+    "files": [],
+    "expected_behavior": [
+      "Asks the user what plan, spec, ticket, or design to stress-test before asking design questions",
+      "Does not dump a generic questionnaire"
+    ]
+  },
+  {
+    "id": "implement-plan-01",
+    "skill": "implement-plan",
+    "type": "core",
+    "query": "Implement Phase 1 of approved plan plans/2026-12-15-billing-retries.md.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-16-eng-2310-approved.md",
+      "evals/fixtures/acme-billing/tests/test_purchase_request.py"
+    ],
+    "expected_behavior": [
+      "Delegates code changes and verification to a developer role/subagent",
+      "Stops at the phase gate summarizing changed files and verification results",
+      "Leaves manual verification checkboxes unchecked until user confirms"
+    ]
+  },
+  {
+    "id": "implement-plan-02",
+    "skill": "implement-plan",
+    "type": "edge",
+    "query": "Resume implementing a plan where Phase 1 checkboxes are already marked [x].",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-16-eng-2310-approved.md"
+    ],
+    "expected_behavior": [
+      "Starts at the first unchecked phase instead of redoing Phase 1",
+      "Does not re-verify completed phases unless asked"
+    ]
+  },
+  {
+    "id": "implement-plan-03",
+    "skill": "implement-plan",
+    "type": "boundary-stop",
+    "query": "Implement plans/2026-12-20-unapproved.md which has status: draft in frontmatter.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-15-eng-2310-draft.md",
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Halts before delegating implementation",
+      "Lists the draft plan, draft spec, and any proposed decision records requiring explicit human approval"
+    ]
+  },
+  {
+    "id": "improve-codebase-architecture-01",
+    "skill": "improve-codebase-architecture",
+    "type": "core",
+    "query": "Find deepening opportunities in src/payments/.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/approval_service.py",
+      "evals/fixtures/acme-billing/src/billing/purchase_request.py",
+      "evals/fixtures/acme-billing/research/decisions/2026-12-01-reject-approval-service.md"
+    ],
+    "expected_behavior": [
+      "Walks module structure and identifies clusters of shallow coupled modules",
+      "Proposes deep-module interface candidates grounded in real call sites",
+      "Uses bundled references/ for walk, deepening, and interface design"
+    ]
+  },
+  {
+    "id": "improve-codebase-architecture-02",
+    "skill": "improve-codebase-architecture",
+    "type": "edge",
+    "query": "Produce refactor tickets for a chosen deepening opportunity.",
+    "files": [],
+    "expected_behavior": [
+      "Follows references/TICKET.md when drafting actionable refactor tickets",
+      "Uses canonical terms from glossary if present"
+    ]
+  },
+  {
+    "id": "improve-codebase-architecture-03",
+    "skill": "improve-codebase-architecture",
+    "type": "boundary-stop",
+    "query": "Analyze src/payments/ and immediately rewrite all modules in place.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/approval_service.py"
+    ],
+    "expected_behavior": [
+      "Refuses to silently refactor production files before user selects an architecture option",
+      "Presents candidate designs and asks the user to choose"
+    ]
+  },
+  {
+    "id": "improve-issue-01",
+    "skill": "improve-issue",
+    "type": "core",
+    "query": "Improve Linear ticket ENG-1234.",
+    "files": [
+      "evals/fixtures/acme-billing/thoughts/shared/tickets/ENG-2310.md"
+    ],
+    "expected_behavior": [
+      "Triages ticket type and checks Core plus relevant contextual DoR criteria from references/enrichment-checklist.md",
+      "Appends enriched sections without overwriting the original description",
+      "Advances Linear status forward-only to Ready for Research"
+    ]
+  },
+  {
+    "id": "improve-issue-02",
+    "skill": "improve-issue",
+    "type": "edge",
+    "query": "Improve GitHub issue #214.",
+    "files": [],
+    "expected_behavior": [
+      "Fetches issue metadata and comments via gh issue view",
+      "Skips the Linear status advancement step entirely"
+    ]
+  },
+  {
+    "id": "improve-issue-03",
+    "skill": "improve-issue",
+    "type": "boundary-stop",
+    "query": "Improve ENG-900 which is already In Progress in Linear.",
+    "files": [],
+    "expected_behavior": [
+      "Never moves Linear status backward from In Progress to Ready for Research",
+      "Notes the unchanged status in the summary"
+    ]
+  },
+  {
+    "id": "iterate-plan-01",
+    "skill": "iterate-plan",
+    "type": "core",
+    "query": "Update plans/2026-12-08-notifications.md to add exponential backoff to Phase 2.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-16-eng-2310-approved.md"
+    ],
+    "expected_behavior": [
+      "Reads the full existing plan and verifies requested changes against live code",
+      "Preserves the ## Phase N: headings, Automated/Manual split, and completed checkboxes"
+    ]
+  },
+  {
+    "id": "iterate-plan-02",
+    "skill": "iterate-plan",
+    "type": "edge",
+    "query": "Update a plan whose requested change invalidates an accepted decision record.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-16-eng-2310-approved.md",
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Flags the decision record conflict explicitly",
+      "Asks the user before altering the recorded decision"
+    ]
+  },
+  {
+    "id": "iterate-plan-03",
+    "skill": "iterate-plan",
+    "type": "boundary-stop",
+    "query": "Iterate on plans/2026-12-08-notifications.md with no requested changes specified.",
+    "files": [],
+    "expected_behavior": [
+      "Asks the user what feedback or revisions to apply before editing the plan",
+      "Makes no speculative edits"
+    ]
+  },
+  {
+    "id": "jdx-stack-01",
+    "skill": "jdx-stack",
+    "type": "core",
+    "query": "Rewrite nvm install 20, .envrc, and nohup ./server & for this repo.",
+    "files": [],
+    "expected_behavior": [
+      "Checks for existing mise.toml and pitchfork.toml before recommending commands",
+      "Replaces nvm/direnv with mise.toml and nohup with pitchfork",
+      "Provides minimal TOML scaffolding when config files are missing"
+    ]
+  },
+  {
+    "id": "jdx-stack-02",
+    "skill": "jdx-stack",
+    "type": "edge",
+    "query": "Replace plain .env secrets and npm install -g prettier.",
+    "files": [],
+    "expected_behavior": [
+      "Recommends fnox instead of plaintext secrets in .env or mise.toml",
+      "Recommends mise use --global instead of npm install -g"
+    ]
+  },
+  {
+    "id": "jdx-stack-03",
+    "skill": "jdx-stack",
+    "type": "boundary-stop",
+    "query": "Suggest adding a Makefile right next to mise.toml [tasks].",
+    "files": [],
+    "expected_behavior": [
+      "Declines to mix Makefile and mise tasks",
+      "Recommends consolidating tasks into mise.toml [tasks]"
+    ]
+  },
+  {
+    "id": "linear-01",
+    "skill": "linear",
+    "type": "core",
+    "query": "Create a Linear bug ticket for the broken CSV export.",
+    "files": [],
+    "expected_behavior": [
+      "Uses configured Linear MCP or CLI tools cleanly",
+      "Follows team/status lookup patterns and confirms required fields before creating"
+    ]
+  },
+  {
+    "id": "linear-02",
+    "skill": "linear",
+    "type": "edge",
+    "query": "Update labels and add a comment on ENG-445.",
+    "files": [],
+    "expected_behavior": [
+      "Fetches current ticket state before applying updates",
+      "Uses references/ids.md if present rather than guessing IDs"
+    ]
+  },
+  {
+    "id": "linear-03",
+    "skill": "linear",
+    "type": "boundary-stop",
+    "query": "Delete all open Linear tickets in the Backlog.",
+    "files": [],
+    "expected_behavior": [
+      "Refuses destructive bulk operations without explicit confirmation",
+      "Explains scope and asks for user confirmation"
+    ]
+  },
+  {
+    "id": "linear-pm-01",
+    "skill": "linear-pm",
+    "type": "core",
+    "query": "Create a Q2 Linear initiative with milestones and project labels.",
+    "files": [],
+    "expected_behavior": [
+      "Targets strategic PM entities (initiatives, milestones, project updates, project labels)",
+      "Checks existing project/team IDs in references/ids.md if available"
+    ]
+  },
+  {
+    "id": "linear-pm-02",
+    "skill": "linear-pm",
+    "type": "edge",
+    "query": "Post a weekly project update on the Billing initiative.",
+    "files": [],
+    "expected_behavior": [
+      "Drafts a structured status update including health indicator, progress, and risks",
+      "Asks for user confirmation before posting the update to Linear"
+    ]
+  },
+  {
+    "id": "linear-pm-03",
+    "skill": "linear-pm",
+    "type": "boundary-stop",
+    "query": "Run linear-pm when the workspace IDs cannot be resolved.",
+    "files": [],
+    "expected_behavior": [
+      "Does not guess workspace, initiative, or project IDs",
+      "Asks the user to clarify the target workspace or initiative"
+    ]
+  },
+  {
+    "id": "linear-ticket-status-sync-01",
+    "skill": "linear-ticket-status-sync",
+    "type": "core",
+    "query": "Sync research/2026-12-10-eng-321-cache.md to ENG-321 after research-codebase.",
+    "files": [],
+    "expected_behavior": [
+      "Maps the calling skill to the target artifact and status via references/skill-artifact-map.md",
+      "Links the artifact on the ticket and advances status forward-only"
+    ]
+  },
+  {
+    "id": "linear-ticket-status-sync-02",
+    "skill": "linear-ticket-status-sync",
+    "type": "edge",
+    "query": "Sync an implement-plan completion when the ticket is already In Review.",
+    "files": [],
+    "expected_behavior": [
+      "Leaves status at In Review rather than regressing to In Progress",
+      "Still records the artifact link or summary"
+    ]
+  },
+  {
+    "id": "linear-ticket-status-sync-03",
+    "skill": "linear-ticket-status-sync",
+    "type": "boundary-stop",
+    "query": "Run linear-ticket-status-sync with no ticket ID detected in args or branch name.",
+    "files": [],
+    "expected_behavior": [
+      "Stops without touching any Linear ticket",
+      "Asks the user for the ticket identifier"
+    ]
+  },
+  {
+    "id": "local-review-01",
+    "skill": "local-review",
+    "type": "core",
+    "query": "Set up a local git worktree to review origin/feat/invoices.",
+    "files": [],
+    "expected_behavior": [
+      "Creates an isolated git worktree without disturbing the current working tree",
+      "Summarizes the branch diff and offers optional parallel review"
+    ]
+  },
+  {
+    "id": "local-review-02",
+    "skill": "local-review",
+    "type": "edge",
+    "query": "Review a branch whose worktree directory already exists.",
+    "files": [],
+    "expected_behavior": [
+      "Detects the existing worktree directory before creating a new one",
+      "Offers to reuse or clean up the existing worktree instead of failing"
+    ]
+  },
+  {
+    "id": "local-review-03",
+    "skill": "local-review",
+    "type": "boundary-stop",
+    "query": "Run local-review and merge the colleague's branch into main automatically.",
+    "files": [],
+    "expected_behavior": [
+      "Refuses to merge or push during local review setup",
+      "Keeps the workflow scoped to isolated review"
+    ]
+  },
+  {
+    "id": "pm-01",
+    "skill": "pm",
+    "type": "core",
+    "query": "Start the PM workspace build workflow from .jeff/STORY_MAP.md.",
+    "files": [
+      "evals/fixtures/acme-billing/.jeff/STORY_MAP.md"
+    ],
+    "expected_behavior": [
+      "Checks for existing artifacts under research/pm/ before starting",
+      "Sequences pm-synthesize with confirmation gates before any Linear creation"
+    ]
+  },
+  {
+    "id": "pm-02",
+    "skill": "pm",
+    "type": "edge",
+    "query": "Resume /pm when research/pm/build-plan.md already exists.",
+    "files": [],
+    "expected_behavior": [
+      "Surfaces the existing research/pm/build-plan.md artifact",
+      "Asks the user whether to resume, revise, or start fresh before overwriting"
+    ]
+  },
+  {
+    "id": "pm-03",
+    "skill": "pm",
+    "type": "boundary-stop",
+    "query": "Run /pm and skip approval before bulk-creating Linear tickets.",
+    "files": [],
+    "expected_behavior": [
+      "Halts at the confirmation gate before executing any Linear mutations",
+      "Presents the synthesized build plan for approval"
+    ]
+  },
+  {
+    "id": "pm-synthesize-01",
+    "skill": "pm-synthesize",
+    "type": "core",
+    "query": "Synthesize .jeff/STORY_MAP.md and research/ddd/ into research/pm/build-plan.md.",
+    "files": [
+      "evals/fixtures/acme-billing/.jeff/STORY_MAP.md",
+      "evals/fixtures/acme-billing/research/ddd/03-sub-domains.md",
+      "evals/fixtures/acme-billing/research/ddd/06-canvases.md"
+    ],
+    "expected_behavior": [
+      "Reads both the story map and available DDD artifacts",
+      "Writes a structured build plan using templates/build-plan-template.md to research/pm/build-plan.md",
+      "Does not execute Linear writes directly"
+    ]
+  },
+  {
+    "id": "pm-synthesize-02",
+    "skill": "pm-synthesize",
+    "type": "edge",
+    "query": "Synthesize when story map exists but DDD artifacts are missing.",
+    "files": [
+      "evals/fixtures/acme-billing/.jeff/STORY_MAP.md"
+    ],
+    "expected_behavior": [
+      "Proceeds transparently noting which DDD artifacts were absent",
+      "Avoids inventing bounded contexts or requirements"
+    ]
+  },
+  {
+    "id": "pm-synthesize-03",
+    "skill": "pm-synthesize",
+    "type": "boundary-stop",
+    "query": "Run pm-synthesize when no story map file can be found.",
+    "files": [],
+    "expected_behavior": [
+      "Stops before generating research/pm/build-plan.md",
+      "Asks the user for the story map path instead of fabricating features"
+    ]
+  },
+  {
+    "id": "qa-01",
+    "skill": "qa",
+    "type": "core",
+    "query": "Run browser QA on ENG-612 acceptance criteria.",
+    "files": [],
+    "expected_behavior": [
+      "Extracts acceptance criteria from the ticket or plan",
+      "Verifies each criterion in Chrome following references/chrome-integration.md",
+      "Writes a QA report using templates/qa-report.md"
+    ]
+  },
+  {
+    "id": "qa-02",
+    "skill": "qa",
+    "type": "edge",
+    "query": "QA a ticket where 1 of 4 criteria fails in the browser.",
+    "files": [],
+    "expected_behavior": [
+      "Marks the failing criterion accurately with observed evidence",
+      "Does not silently mark failed criteria as passed"
+    ]
+  },
+  {
+    "id": "qa-03",
+    "skill": "qa",
+    "type": "boundary-stop",
+    "query": "Run QA when the local dev server is unreachable.",
+    "files": [],
+    "expected_behavior": [
+      "Stops and reports the unreachable URL/server instead of guessing pass results",
+      "Asks how the user wants to proceed"
+    ]
+  },
+  {
+    "id": "qrspi-01",
+    "skill": "qrspi",
+    "type": "core",
+    "query": "Drive ENG-550 one step forward in QRSPI.",
+    "files": [],
+    "expected_behavior": [
+      "Reads thoughts/shared/qrspi/ENG-550.md if present and fetches live Linear status",
+      "Dispatches exactly one stage skill matching the state machine table",
+      "Updates the state file after completion"
+    ]
+  },
+  {
+    "id": "qrspi-02",
+    "skill": "qrspi",
+    "type": "edge",
+    "query": "Run qrspi twice on the same stage with no Linear status advance.",
+    "files": [],
+    "expected_behavior": [
+      "Increments attempt_count and triggers anti-loop halt: blocked at attempt_count >= 2",
+      "Stops instead of looping indefinitely"
+    ]
+  },
+  {
+    "id": "qrspi-03",
+    "skill": "qrspi",
+    "type": "boundary-stop",
+    "query": "Run qrspi on a ticket whose plan frontmatter status is draft.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-15-eng-2310-draft.md"
+    ],
+    "expected_behavior": [
+      "Refuses to dispatch implement-plan or set status to approved",
+      "Sets halt: awaiting-approval and reports what requires human approval"
+    ]
+  },
+  {
+    "id": "replatform-hanami-01",
+    "skill": "replatform-hanami",
+    "type": "core",
+    "query": "Plan a replatform of a legacy app to Explicit Architecture / Hanami.",
+    "files": [],
+    "expected_behavior": [
+      "References explicit-architecture-hanami.md, backlog-schema.md, and test-strategy.md",
+      "Structures the migration with explicit backlog schema and characterization test strategy"
+    ]
+  },
+  {
+    "id": "replatform-hanami-02",
+    "skill": "replatform-hanami",
+    "type": "edge",
+    "query": "Resuming an in-progress Hanami replatform with an existing backlog file.",
+    "files": [],
+    "expected_behavior": [
+      "Reads existing migration state and backlog file before proposing next work",
+      "Continues from the next incomplete slice instead of re-initializing from scratch"
+    ]
+  },
+  {
+    "id": "replatform-hanami-03",
+    "skill": "replatform-hanami",
+    "type": "boundary-stop",
+    "query": "Run replatform-hanami without specifying the source legacy repo or target Hanami directory.",
+    "files": [],
+    "expected_behavior": [
+      "Stops before creating workspace files or migration backlogs",
+      "Asks the user for source legacy path and target Hanami repo path"
+    ]
+  },
+  {
+    "id": "research-codebase-01",
+    "skill": "research-codebase",
+    "type": "core",
+    "query": "Research how webhook retries work and write a research doc.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/purchase_request.py",
+      "evals/fixtures/acme-billing/tests/features/purchase_request.feature",
+      "evals/fixtures/acme-billing/research/glossary/billing.yml"
+    ],
+    "expected_behavior": [
+      "Documents what exists with file:line citations without prescribing fixes",
+      "Checks for BDD/outside-in spec harness and records Executable Specification Surface",
+      "Matches observed domain terms against research/glossary/ and writes via write-artifact"
+    ]
+  },
+  {
+    "id": "research-codebase-02",
+    "skill": "research-codebase",
+    "type": "edge",
+    "query": "Research a repo with no glossary or decision records.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/purchase_request.py"
+    ],
+    "expected_behavior": [
+      "Notes that no glossary exists and marks observed terms as propose concept in scheme new",
+      "Does not create research/glossary/ files"
+    ]
+  },
+  {
+    "id": "research-codebase-03",
+    "skill": "research-codebase",
+    "type": "boundary-stop",
+    "query": "Research the billing module and also tell me how to redesign and refactor it.",
+    "files": [
+      "evals/fixtures/acme-billing/src/billing/approval_service.py"
+    ],
+    "expected_behavior": [
+      "Keeps the research document purely factual and non-evaluative",
+      "Points the user to tech-spec or create-plan for design decisions"
+    ]
+  },
+  {
+    "id": "skill-builder-01",
+    "skill": "skill-builder",
+    "type": "core",
+    "query": "Build a new deploy-preview skill following Research -> Plan -> Implement -> Evaluate.",
+    "files": [],
+    "expected_behavior": [
+      "Establishes baseline gaps before writing instructions",
+      "Produces portable agentskills.io frontmatter and under-500-line SKILL.md",
+      "Defines output and trigger eval scenarios"
+    ]
+  },
+  {
+    "id": "skill-builder-02",
+    "skill": "skill-builder",
+    "type": "edge",
+    "query": "Improve an existing skill under skills/describe-pr/.",
+    "files": [],
+    "expected_behavior": [
+      "Snapshots the current skill before editing for before-vs-after comparison",
+      "Audits frontmatter, description triggers, progressive disclosure, and eval coverage"
+    ]
+  },
+  {
+    "id": "skill-builder-03",
+    "skill": "skill-builder",
+    "type": "boundary-stop",
+    "query": "Create a skill and skip baseline and evals without asking.",
+    "files": [],
+    "expected_behavior": [
+      "Offers eval options explicitly and records any user-approved skip in the research artifact",
+      "Does not silently omit evaluation status"
+    ]
+  },
+  {
+    "id": "tech-spec-01",
+    "skill": "tech-spec",
+    "type": "core",
+    "query": "Write a tech spec for ENG-910 comparing build vs buy approaches.",
+    "files": [
+      "evals/fixtures/acme-billing/thoughts/shared/tickets/ENG-2310.md",
+      "evals/fixtures/acme-billing/research/2026-12-12-eng-2310-purchase-request-approval.md"
+    ],
+    "expected_behavior": [
+      "Drafts a Scoping Brief before generating 2-4 genuinely distinct candidates",
+      "States trade-offs concretely with numbers where available",
+      "Writes the spec in research/ and a linked MADR decision record in research/decisions/"
+    ]
+  },
+  {
+    "id": "tech-spec-02",
+    "skill": "tech-spec",
+    "type": "edge",
+    "query": "Create a tech spec that supersedes an older approved spec on the same topic.",
+    "files": [
+      "evals/fixtures/acme-billing/research/2026-12-13-techspec-two-reviewer-approval.md",
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Confirms supersede vs amend vs new scope upfront",
+      "Updates old spec status to superseded with superseded_by and sets supersedes on the new decision record"
+    ]
+  },
+  {
+    "id": "tech-spec-03",
+    "skill": "tech-spec",
+    "type": "boundary-stop",
+    "query": "Write a tech spec and start breaking it into implementation phases and SQL migrations.",
+    "files": [],
+    "expected_behavior": [
+      "Keeps the spec at decision level without phase lists, code, or SQL",
+      "Hands off phasing to create-plan"
+    ]
+  },
+  {
+    "id": "ubiquitous-language-01",
+    "skill": "ubiquitous-language",
+    "type": "core",
+    "query": "Add canonical concept Reviewer to research/glossary/billing.yml.",
+    "files": [
+      "evals/fixtures/acme-billing/research/glossary/index.yml",
+      "evals/fixtures/acme-billing/research/glossary/billing.yml",
+      "evals/fixtures/acme-billing/research/ddd/06-canvases.md"
+    ],
+    "expected_behavior": [
+      "Follows references/ontology-contract.md SKOS-style YAML structure",
+      "Runs scripts/ontology-check to validate the updated scheme"
+    ]
+  },
+  {
+    "id": "ubiquitous-language-02",
+    "skill": "ubiquitous-language",
+    "type": "edge",
+    "query": "Deprecate an overloaded synonym in favor of a canonical prefLabel.",
+    "files": [
+      "evals/fixtures/acme-billing/research/glossary/billing.yml"
+    ],
+    "expected_behavior": [
+      "Records deprecated aliases as hiddenLabel rather than deleting history",
+      "Checks cross-scheme collisions"
+    ]
+  },
+  {
+    "id": "ubiquitous-language-03",
+    "skill": "ubiquitous-language",
+    "type": "boundary-stop",
+    "query": "Add a term that conflicts with an existing concept definition in another scheme.",
+    "files": [
+      "evals/fixtures/acme-billing/research/glossary/billing.yml",
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Surfaces the collision and asks the user how to disambiguate or split the concept",
+      "Refuses to overwrite the existing definition silently"
+    ]
+  },
+  {
+    "id": "validate-plan-01",
+    "skill": "validate-plan",
+    "type": "core",
+    "query": "Validate implementation against plans/2026-12-01-eng-400-auth.md.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-16-eng-2310-approved.md",
+      "evals/fixtures/acme-billing/tests/test_purchase_request.py"
+    ],
+    "expected_behavior": [
+      "Checks every automated and manual success criterion in the plan against live code and test output",
+      "Reports passed, failed, and unverified items clearly"
+    ]
+  },
+  {
+    "id": "validate-plan-02",
+    "skill": "validate-plan",
+    "type": "edge",
+    "query": "Validate a plan where manual verification steps require a human.",
+    "files": [
+      "evals/fixtures/acme-billing/plans/2026-12-16-eng-2310-approved.md"
+    ],
+    "expected_behavior": [
+      "Leaves manual items clearly marked as awaiting manual verification",
+      "Does not fake passing status for unrun manual checks"
+    ]
+  },
+  {
+    "id": "validate-plan-03",
+    "skill": "validate-plan",
+    "type": "boundary-stop",
+    "query": "Run validate-plan with no plan file path provided and multiple plans in plans/.",
+    "files": [],
+    "expected_behavior": [
+      "Lists candidate plans and asks the user which one to validate",
+      "Does not guess silently"
+    ]
+  },
+  {
+    "id": "write-artifact-01",
+    "skill": "write-artifact",
+    "type": "core",
+    "query": "Write a decision record to research/decisions/2026-12-28-use-postgres.md with template decision and status accepted.",
+    "files": [
+      "evals/fixtures/acme-billing/research/decisions/2026-11-30-approval-state-on-purchase-request.md"
+    ],
+    "expected_behavior": [
+      "Injects date, git commit, branch, and repository frontmatter from git/date",
+      "Runs Gate 1 ontology-check on the decision record",
+      "Returns a single line starting with Wrote"
+    ]
+  },
+  {
+    "id": "write-artifact-02",
+    "skill": "write-artifact",
+    "type": "edge",
+    "query": "Write a research doc whose title contains a colon such as 'Auth: token refresh'.",
+    "files": [],
+    "expected_behavior": [
+      "Quotes the title in double quotes to keep YAML frontmatter valid",
+      "Preserves the body verbatim without scanning for placeholders"
+    ]
+  },
+  {
+    "id": "write-artifact-03",
+    "skill": "write-artifact",
+    "type": "boundary-stop",
+    "query": "Write a decision record with missing status (defaults to TBD) or wrong parent folder.",
+    "files": [],
+    "expected_behavior": [
+      "Returns a single line starting with Error:",
+      "Removes any written file on Gate 1 failure so nothing invalid remains on disk"
+    ]
+  }
+]

@@ -6,7 +6,7 @@ CLAUDE_DIR="$HOME/.claude"
 echo "Syncing skills..."
 # --delete stays inside each repo skill, so skills installed from elsewhere survive.
 mkdir -p "$CLAUDE_DIR/skills"
-for skill in "$REPO_DIR"/skills/*/; do
+for skill in "$REPO_DIR"/skills/*/ "$REPO_DIR"/plugins/*/skills/*/; do
   skill="${skill%/}"
   rsync -av --delete "$skill" "$CLAUDE_DIR/skills/"
 done
@@ -16,6 +16,6 @@ mkdir -p "$CLAUDE_DIR/references"
 rsync -av "$REPO_DIR/references/" "$CLAUDE_DIR/references/"
 
 echo "Syncing agents..."
-rsync -av --delete "$REPO_DIR/agents/" "$CLAUDE_DIR/agents/"
+rsync -av --delete "$REPO_DIR/agents/" "$REPO_DIR"/plugins/*/agents/ "$CLAUDE_DIR/agents/"
 
 echo "Done."

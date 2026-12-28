@@ -1,109 +1,49 @@
 ---
 name: local-review
-description: "Set up a git worktree for reviewing a colleague's branch with an optional parallel review team. Use when you need to review a PR locally in an isolated worktree. Triggers on 'review this branch locally', 'check out gh_user:feature', 'local review of the PR'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Bash, Write, Edit, AskUserQuestion, Task
-argument-hint: [gh_username:branchName]
+description: >-
+  Sets up an isolated git worktree to inspect a colleague's branch or PR locally
+  without disturbing the current checkout, then offers a quick diff review or an
+  optional parallel review covering security, performance, and test coverage.
+  Use when checking out someone else's branch for hands-on local review (e.g.
+  "review this branch locally", "check out user:feature in a worktree", "local
+  review of PR"). Do not use for read-only checklist critiques without a worktree
+  (use critique), watching CI/reviews on an open PR (use babysit-pr), or browser
+  QA (use qa).
+compatibility: Requires git; optional subagent support for parallel review lanes and Rex for extra terminal tabs.
+metadata:
+  category: review
+  arguments: "[gh_username:branchName]"
 ---
 
 # Local Review
 
-Set up a local review environment for a colleague's branch and optionally run a parallel review team.
+Create an isolated git worktree for a colleague's branch without disturbing your active checkout, then run a quick or multi-lens code review.
 
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Remotes**: !`git remote -v`
-
-## Worktree Setup
-
-When invoked with `gh_username:branchName`:
-
-1. **Parse input**: Extract GitHub username and branch name
-2. **Extract ticket info**: Look for ticket numbers (e.g., `eng-1696`) for short directory name
-3. **Set up remote and worktree**:
-   - Check if remote exists: `git remote -v`
-   - Add if needed: `git remote add USERNAME git@github.com:USERNAME/REPO`
-   - Fetch: `git fetch USERNAME`
-   - Create worktree: `git worktree add -b BRANCHNAME ~/wt/REPO/SHORT_NAME USERNAME/BRANCHNAME`
-4. **Configure worktree**:
-   - Copy Claude settings: `cp .claude/settings.local.json WORKTREE/.claude/`
-   - Run setup if Makefile exists: `make -C WORKTREE setup`
-
-If no parameter provided, ask for it in the format: `gh_username:branchName`
-
-## Review Phase
-
-After worktree setup, get review mode using AskUserQuestion:
-- **Review mode**: Worktree is set up. How would you like to review?
-- Options should include: Quick Diff Review, Agent Team Review (Recommended), Setup Only
-
-Tailor recommendation based on the size of the diff.
-
-**In Rex** ([reference](../qrspi/references/rex.md) §1): once the worktree exists, open a `Diff` tab and a shell tab in it so the user can read along, both with `--focus=false`:
-
-```sh
-rex window new -s "$REX_SESSION" Diff -c WORKTREE --keep-open --focus=false --json -- git --no-pager diff main...HEAD
-rex window new -s "$REX_SESSION" Shell -c WORKTREE --focus=false --json
+```text
+Parse user:branch → Check/create worktree → Choose mode (Quick / Multi-lens / Setup only) → Review summary
 ```
 
-Reviewers in the Agent Team are subagents, not processes, so they get no panes of their own. Skip this block if Rex mode is off.
+## Rules & Inline Contracts
 
-### Quick Diff Review
+| Rule | Exact Contract / Why |
+|---|---|
+| **Stay isolated** | Review only inside the new worktree—never merge, push, or alter the primary checkout. |
+| **Handle existing worktrees** | If the target path already exists, offer to reuse or remove it (`git worktree remove <path>`) instead of failing blindly. |
+| **Parallel optional** | Run Security / Performance / Test Coverage lenses in parallel when supported, or sequentially otherwise. |
 
-Run `git diff main...HEAD` in the worktree and review the changes, providing feedback on:
-- Code correctness and logic errors
-- Security concerns
-- Performance implications
-- Test coverage gaps
+## Workflow
 
-### Agent Team Review (Experimental)
+### 1. Parse input & set up worktree
+- **Do**: Check git branch/remotes (`git remote -v`). Parse `<username>:<branch>` and extract any ticket ID for a short folder name. Add remote if missing (`git remote add <username> git@github.com:<username>/<repo>`), run `git fetch <username>`, and run `git worktree add -b <branch> ~/wt/<repo>/<short-name> <username>/<branch>`. Copy local settings (e.g. `.claude/settings.local.json`) if present and run `make -C <worktree> setup` if a `Makefile` target exists (optional Rex `Diff`/`Shell` tabs per `../qrspi/references/rex.md`).
+- **Gate**: Ask for `gh_username:branchName` if omitted.
 
-Create a team with 3 specialized reviewers:
+### 2. Choose review mode
+- **Gate**: Recommend based on diff size: **Quick diff review**, **Multi-lens review** (Security, Performance, Test Coverage), or **Setup only**.
 
-```
-Lead: Review Coordinator (you)
-├─ Teammate 1: Security Reviewer — auth, input validation, injection, secrets, OWASP top 10
-├─ Teammate 2: Performance Reviewer — N+1 queries, memory leaks, algorithmic complexity, caching
-└─ Teammate 3: Test Coverage Reviewer — missing tests, edge cases, integration gaps, mocking quality
-```
+### 3. Execute review
+- **Artifact**: For Quick or Multi-lens, inspect `git -C <worktree> diff main...HEAD` and report findings grouped by **Critical (must fix)**, **Warning (should fix)**, **Info (consider)** (with `file:line`), and **Positive**.
 
-**Coordination rules:**
-- All 3 reviewers start simultaneously on the same diff
-- Each reviewer focuses exclusively on their domain
-- Reviewers should message each other when they find cross-cutting concerns
-- Lead synthesizes all findings into a single review summary
-
-**Task setup:**
-1. Get the diff: `git -C WORKTREE diff main...HEAD`
-2. Create 3 parallel review tasks
-3. Spawn reviewers, each with the diff and their review lens
-4. Synthesize findings into severity-rated review summary
-
-**Review output format:**
-```
-## Code Review Summary
-
-### Critical (must fix)
-- [finding with file:line reference]
-
-### Warning (should fix)
-- [finding with file:line reference]
-
-### Info (consider)
-- [finding with file:line reference]
-
-### Positive
-- [things done well]
-```
-
-Requires: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in settings or environment.
-
-## Error Handling
-
-- If worktree already exists, inform the user they need to remove it first
-- If remote fetch fails, check if the username/repo exists
-- If setup fails, provide the error but continue with the review
+## Troubleshooting
+- **Worktree exists**: Offer reuse or `git worktree remove <path>`.
+- **Remote fetch fails**: Check username, repo name, and SSH/network access.
+- **Setup fails**: Report exact error and continue with diff review unless tests are required.
