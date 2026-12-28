@@ -1,108 +1,80 @@
 # Skill Conventions Reference
 
-House conventions for skills in this repo, distilled from the existing skills. For what each frontmatter field actually does, see `frontmatter.md`. Where an older sibling skill differs from this file, this file reflects current Claude Code behavior.
+House conventions for portable, human-readable skills in this repository. For frontmatter field semantics, see `frontmatter.md`.
 
-Contents: Frontmatter shape · Tool pre-approval patterns · Current Context block · Output path conventions · AskUserQuestion patterns · Hooks · Sub-agent types · Anti-patterns
+## Contents
+
+- Frontmatter shape
+- Body structure
+- Output path conventions
+- Interactive decision pattern
+- Sub-agent roles
+- Anti-patterns
 
 ## Frontmatter shape
 
 ```yaml
 ---
-name: create-plan                      # matches folder
-description: "Creates … Use when … Triggers on '…', '…'."   # third person
-model: sonnet                          # opus only for open-ended judgment or unattended writes
-allowed-tools: Read, Grep, Glob, Write, Edit, Agent, AskUserQuestion
-argument-hint: [ticket-id]
+name: create-plan
+description: >-
+  Creates a phased vertical-slice implementation plan for a ticket or feature.
+  Use when ready to break a settled design into deliverable phases before coding.
+  Do not use for comparing architectural approaches (use tech-spec).
+compatibility: Uses git; optional Linear MCP for ticket lookup and sync.
+metadata:
+  category: planning
+  arguments: "[ticket-id | tech-spec | description]"
 ---
 ```
 
-## Tool pre-approval patterns
+## Body structure
 
-`allowed-tools` pre-approves these tools for the invoking turn. It does not restrict anything.
-
-| Skill shape | `allowed-tools` |
-|---|---|
-| Research-only | `Read, Grep, Glob, Bash(git log *), Bash(git diff *)` |
-| Research + interaction | `Read, Grep, Glob, Agent, AskUserQuestion` |
-| Research + write artifacts | `Read, Grep, Glob, Write, Edit, Agent, AskUserQuestion` |
-| Full implementation | Above + the specific `Bash(...)` commands it runs (test runner, linter) |
-| Recurring/unattended loop | Above + `Skill`. Load `CronCreate`/`CronDelete`/`CronList` via `ToolSearch` in the body, since they're deferred. Add `disallowed-tools: AskUserQuestion` for the unattended body. |
-
-Use `Agent`, not `Task`. Leave out `TodoWrite` and the `TaskCreate` family, which are off by default on current models. Older skills here still list `Task`, `TodoWrite`. Don't copy that.
-
-## Current Context block
-
-The git context block is a house convention. Because skills here are installed globally, they get invoked from directories that aren't git repos. An unguarded command that fails there **aborts the whole skill**. Guard every line, and pre-approve every program it uses:
-
-```
-- **Branch**: !`git branch --show-current 2>/dev/null || true`
-- **Last Commit**: !`git log -1 --oneline 2>/dev/null || true`
-- **Modified Files**: !`git status --short 2>/dev/null || true`
-```
-
-To reference bundled files, use `${CLAUDE_SKILL_DIR}/references/x.md` rather than a relative path. User input is the arguments placeholder (`$ARGUMENTS`, or named `arguments`).
+Aim for 60–110 lines (strict max 500 lines) using the SOP/Playbook layout:
+1. `# Title` + 1–2 sentence overview
+2. 3-line ASCII flow diagram (`text` fenced block) showing Quick vs Full where applicable
+3. Optional `## Sizing: Quick vs Full` table (auto-skip absent repo integrations)
+4. `## Rules & Inline Contracts` table folding the 20% most-violated `references/` rules inline
+5. Numbered workflow steps with **`Do` / `Gate` / `Artifact`** bullets (preserving any `software-factory` anchor headings checked by `scripts/evals/lint_skills.py`)
+6. Concise `## Troubleshooting` (real failure modes only)
 
 ## Output path conventions
 
 | Artifact type | Path |
 |---|---|
-| Plans | `thoughts/shared/plans/YYYY-MM-DD-description.md` |
-| Research | `research/YYYY-MM-DD-topic.md` |
+| Plans | `plans/YYYY-MM-DD-<ticket>-<slug>.md` (or `thoughts/shared/plans/`) |
+| Research docs | `research/YYYY-MM-DD-<topic>.md` |
+| Tech specs | `research/YYYY-MM-DD-techspec-<slug>.md` |
+| Decision records | `research/decisions/YYYY-MM-DD-<slug>.md` |
+| Glossary schemes | `research/glossary/<scheme>.yml` (+ `research/ubiquitous-language.md` index) |
 | DDD artifacts | `research/ddd/NN-name.md` |
+| PM build plans | `research/pm/build-plan.md` |
 | PR descriptions | `prs/{number}_description.md` |
-| Tickets | `thoughts/shared/tickets/ENG-xxxx.md` |
-| Loop state | `thoughts/shared/[domain]/[skill]-[id].md` |
-| Eval workspaces | `~/.cache/skill-evals/[skill]-workspace/` (never inside `skills/`, never under `/tmp`) |
+| Critique reports | `thoughts/critique/<YYYY-MM-DD-HHMM>-<slug>.md` |
+| Loop / orchestrator state | `thoughts/shared/<domain>/<skill>-<id>.md` |
+| Eval datasets & runners | `evals/` and `scripts/evals/` (never inside `skills/`) |
+| Live eval workspaces | `~/.cache/skill-evals/<skill>-workspace/` |
 
-## AskUserQuestion patterns
+## Interactive decision pattern
 
-Use AskUserQuestion for decisions, not questions printed as plain text. A plain-text question ends the turn, which drops the skill's tool pre-approvals and model override. An AskUserQuestion answer comes back as a tool result, so it most likely keeps them. The docs don't confirm this.
+Brief the user in 1–3 sentences with concrete evidence and trade-offs, then ask them to choose from specific options (recommended first). Avoid bare `"Should I proceed?"` yes/no prompts and never ask questions that can be answered directly by reading the repo.
 
-It's unavailable in subagents, so a skill that asks questions must not set `context: fork`.
+## Sub-agent roles
 
-**Good**: options tailored to what was actually found.
-```
-Get decision using AskUserQuestion:
-- **Approach**: Which design pattern fits better?
-- Options should cover: Repository pattern (matches existing UserStore), Service layer (simpler but less consistent), Event-driven (most flexible but complex)
-```
+See `references/ROLES.md` at the repo root for the full taxonomy:
+- `scout`: locates files and line numbers only
+- `researcher`: read-only investigation (`code-investigation`, `artifact-research`, `web-research`)
+- `developer`: implements a single plan phase or scoped fix and returns a compact report
+- `qa-engineer`: runs tests/verification against completed work
+- `architect`: produces an alternative interface under a stated constraint
 
-**Bad**: a generic "Should I proceed?" with Yes/No.
-
-## Hooks
-
-Hooks hold rules that must hold every time, because skill text only gets followed when Claude remembers it. Skill-scoped hooks register on invocation and last for the session:
-```yaml
-hooks:
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: ".claude/hooks/lint-on-save.sh"
-          timeout: 30
-          statusMessage: "Running lint check..."
-```
-
-## Sub-agent types
-
-These are spawned with the `Agent` tool. See `references/ROLES.md` at the repo root for the full taxonomy.
-- `scout`: finds where files and components live, and returns only paths and line numbers
-- `researcher`: investigates in a stated mode: `code-investigation`, `artifact-research` (research/, plans/, .jeff/), or `web-research`
-- `developer`: implements a plan phase or a scoped fix, and returns a structured report
-- `qa-engineer`: executes and tests completed work
-- `architect`: a design-it-twice worker that produces one alternative interface under a stated constraint
-
-Each definition pins its own model. When a step's tier matters, pass the Agent call's `model` alias to override it, e.g. `researcher` on `haiku` for a read-only sweep. For when to fan out and which tier each worker gets, see `multi-agent.md`.
+Always note a sequential fallback when a host lacks subagent support.
 
 ## Anti-patterns
 
-- A description written in the imperative or first person, or one that never says when to trigger
-- Unguarded `!` injection, or injected commands whose program isn't pre-approved
-- Treating `allowed-tools` as a security boundary
-- An "Ultrathink" header on every skill. Set `effort` only where the work warrants it.
-- Shouted ALWAYS/NEVER rules without the reason behind them
-- Dated instructions ("as of v2…", "the new endpoint")
-- References that link to other references, or reference files over 100 lines with no table of contents
-- Plain-text questions instead of AskUserQuestion, or generic yes/no options
-- Everything packed into SKILL.md instead of templates/ and references/
-- No baseline, so nobody knows whether the skill helps
+- Imperative or vague descriptions missing `"Use when ..."` or `"Do not use for ..."` boundaries
+- Vendor-specific frontmatter keys, shell injections, or host-only tool call syntax in `SKILL.md`
+- Hardcoded personal workspace/user IDs inside shared skills
+- Reference files over 100 lines with no table of contents, or chained reference-to-reference links
+- Packing templates and deep domain specs directly into `SKILL.md`
+- Shouted caps (`ALWAYS`/`NEVER`/`MUST`) without explaining why the rule matters
+- Storing eval clutter inside `skills/` (where `scripts/install.sh` syncs with `rsync --delete`)

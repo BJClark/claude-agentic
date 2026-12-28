@@ -1,5 +1,15 @@
 # Backlog State-File Schema
 
+## Contents
+
+- Slug derivation
+- Frontmatter
+- Backlog table
+- Append-only cycle log
+- Whitelisted auto-actions
+- Forbidden operations
+- Anti-loop guard
+
 Read this before writing or updating `thoughts/shared/replatform/<slug>.md`. Modeled on `skills/qrspi/SKILL.md`'s state file (halt flag, attempt_count anti-loop guard) and `skills/babysit-pr/references/cycle-logic.md`'s status artifact (frontmatter + append-only cycle log, whitelist/forbidden lists). This file exists because a recurring `/loop` turn cannot rely on conversation memory — each fire may start cold.
 
 ## Slug derivation

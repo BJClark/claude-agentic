@@ -1,98 +1,83 @@
 ---
 name: research-codebase
-description: "Researches a part of the codebase with parallel read-only subagents and documents what exists (components, data flow, callers, outside-in test specs) in research/YYYY-MM-DD-topic.md, without evaluating it. Also records the domain terms the code uses against the project glossary (research/glossary/) and offers the drift to /ubiquitous-language. Use for a factual deep-dive before /tech-spec or /create-plan, as the research step for a ticket, or to map how a subsystem works. Triggers on 'research how X works', 'document the Y subsystem', 'map the code for Z', 'research ENG-1234', 'how does X get from A to B'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Edit, Agent, AskUserQuestion, Skill, Bash(git branch *), Bash(git log *), Bash(git status *), Bash(ls *), Bash(gh repo view *)
-argument-hint: [question or ticket id]
+description: >-
+  Researches how a subsystem, data flow, or ticket works today using parallel
+  read-only investigation and documents verified facts with file:line citations
+  in research/YYYY-MM-DD-topic.md. Also matches observed domain terms against
+  research/glossary/ and records the existing BDD/acceptance test harness. Use
+  for a factual codebase deep-dive before tech-spec or create-plan (e.g.
+  "research how X works", "document the Y subsystem", "map the code for Z",
+  "research ENG-1234"). Do not use for debugging live errors/logs (use
+  debug-issue), comparing design options (use tech-spec), or editing glossary
+  files (use ubiquitous-language).
+compatibility: Uses git for history; optional Linear MCP for ticket lookup and gh for GitHub permalinks.
+metadata:
+  category: research
+  arguments: "[question | subsystem | ticket-id]"
 ---
 
 # Research Codebase
 
-Document how a part of the codebase works today, so planning starts from facts rather than guesses.
+Document how a part of the codebase works today so design and planning start from verified facts instead of guesses.
 
-- **Describe, don't evaluate.** Say what exists, where, and how it connects. No improvements, critiques, or root-cause analysis unless the user asks: `/tech-spec` and `/create-plan` make the choices, and they need facts kept apart from opinions. A mismatch with the glossary or an accepted decision is a fact: state it with the id, and recommend nothing.
-- **The glossary is read-only here.** `/ubiquitous-language` owns `research/glossary/`. This skill lists what the code says under **Terminology observed** and offers the rows; it never edits glossary files.
-- **Workers read; you verify.** Subagents have no shell. Run `git log` and any other commands yourself, and read the cited lines before keeping a worker's claim.
+```text
+Quick: Pin question → Read target path inline → Write factual doc → Handoff*
+Full:  Pin question → Load priors → Parallel fan-out (5 tracks) → Verify & match terms
+         → Write research doc → Glossary / Linear handoff*
+       (*auto-skipped when absent in this repo)
+```
 
-Research: **$ARGUMENTS**
+## Sizing: Quick vs Full
 
-## Current Context
+| Path | When to use | What changes |
+|---|---|---|
+| **Quick** | Single module, narrow question, or quick lookup before a small plan | Read target files and tests inline without parallel fan-out; still verify `file:line` and check for BDD harness. |
+| **Full** | Multi-file subsystem, ticket deep-dive, or unfamiliar area before `tech-spec` | Fan out across up to 6 read-only tracks (scout, flow, BDD harness, terms, prior docs). |
 
-- **Branch**: !`git branch --show-current 2>/dev/null || true`
-- **Last commit**: !`git log -1 --oneline 2>/dev/null || true`
-- **Modified files**: !`git status --short 2>/dev/null || true`
-- **Priors present**: !`ls -d research/glossary research/decisions research/ddd .jeff/glossary .jeff/decisions thoughts/shared/tickets 2>/dev/null || true`
+## Rules & Inline Contracts
 
-## Initial Response
-
-With a question or ticket, start Step 1. Without one, ask what to research (a question, a subsystem, or a ticket id) and wait.
+| Rule | Exact Contract / Why |
+|---|---|
+| **Describe, don't evaluate** | Record what exists, where, and how it connects—no critiques, designs, or fixes. Note glossary/decision mismatches as facts with IDs and recommend nothing. |
+| **Glossary read-only** | Record code words under **Terminology observed**; never edit `research/glossary/` (`ubiquitous-language` owns it). |
+| **Verify every claim** | Read cited lines yourself before keeping any subagent claim. Run shell commands (`git log`, spec runner) directly. |
+| **Explicit BDD status** | Write `"none"` explicitly if no outside-in/BDD harness exists—`create-plan` only triggers Phase 0 spec-first planning when a harness is named here. |
+| **Domain terms only** | Skip generic framework words (`handler`, `service`, `client`, `repository`) unless domain-loaded. |
 
 ## Step 1: Pin the question
 
-- A ticket id (`ENG-1234`) or ticket file: read `thoughts/shared/tickets/<id>*.md` if it exists, else fetch the issue with the Linear MCP get-issue tool (for example `mcp__claude_ai_Linear__get_issue`). Turn its title and description into the research question, and keep the id for the file name and Step 7.
-- Read every file the user names in full before spawning anything.
+- **Do**: Check git branch, latest commit, modified files, and existing prior folders (`research/`, `.jeff/`, `thoughts/shared/tickets`). For a ticket ID, read `thoughts/shared/tickets/<id>*.md` or fetch from Linear and keep the ID for filename + handoff. Read explicitly named files in full.
+- **Gate**: Ask what subsystem, question, or ticket to investigate if none was provided.
 
 ## Step 2: Load priors
 
-Read these yourself; they are small and the matching in Step 4 depends on them.
-- **Glossary**: `research/glossary/index.yml`, then each scheme it lists; else `.jeff/glossary/`. Build a label table: every prefLabel, altLabel, and hiddenLabel → concept id, label kind, status. No glossary: note it and carry on.
-- **Decisions**: frontmatter only (id, title, status) from `research/decisions/` or `.jeff/decisions/`.
-- **Canvas terms**: the term tables in `research/ddd/06-canvases.md` and `research/ddd/03-sub-domains.md`, if present.
+- **Do**: Read `research/glossary/index.yml` + listed schemes (else `.jeff/glossary/`) into a label table; read frontmatter (`id`, `title`, `status`) from `research/decisions/` (else `.jeff/decisions/`); skim term tables in `research/ddd/06-canvases.md` and `03-sub-domains.md` if present. Skip missing files silently.
 
-## Step 3: Fan out
+## Step 3: Investigate (inline Quick or parallel Full)
 
-Send these `Agent` calls in one message (at most six) so they run in parallel. Each brief carries the research question, the scope paths, and "read-only; cite file:line for every claim".
-- **scout** (`haiku`): where the relevant files, entry points, and tests live.
-- **researcher**, code-investigation mode (`sonnet`): how it works: data flow, callers and callees, state, error paths. Split into two briefs when the topic has two independent areas.
-- **researcher**, code-investigation mode (`haiku`): outside-in specs. Find any BDD or acceptance harness (Cucumber or Gherkin `.feature` files, pytest-bdd, RSpec feature or request specs, Playwright or Cypress with cucumber, Behave, Capybara, Robot Framework) and return the fields of the template's Executable Specification Surface section, counting scenarios by reading. Say "none" explicitly when there is none; `/create-plan` plans spec-first only when this section names a harness.
-- **Explore** (`haiku`): domain terms, using the brief in [references/terminology.md](references/terminology.md).
-- **researcher**, artifact-research mode (`haiku`): related docs in `research/`, `plans/`, `.jeff/`, and decision records that touch the scope.
+- **Do**: Require `file:line` citations for every claim. On **Full**, launch up to 6 read-only tracks in parallel (or sequentially if subagents are unavailable):
+  1. **Locate files** (entry points, core modules, callers, tests)
+  2. **Trace behavior** (data flow, state, error paths; split across 2 tracks for independent areas)
+  3. **Acceptance / BDD harness** (Cucumber/Gherkin `.feature`, `pytest-bdd`, RSpec feature/request, Playwright/Cypress+cucumber, Behave, Capybara, Robot Framework; count scenarios by reading)
+  4. **Domain terms** per [references/terminology.md](references/terminology.md)
+  5. **Prior artifacts** (`research/`, `plans/`, `.jeff/`, decisions touching scope)
 
-## Step 4: Verify and match
+## Step 4: Verify and match terms
 
-- Read the cited lines behind every claim you keep. Correct a wrong claim rather than dropping the finding; drop only what the code doesn't support.
-- Run `git log --oneline -15 -- <scope paths>` for history, and the spec runner only if its dependencies are already installed (never install anything).
-- Match the term rows against the label table using [references/terminology.md](references/terminology.md). This matching is yours, not a worker's: it is mechanical and it decides the handoff.
+- **Do**: Read cited lines behind every claim you keep; fix inaccuracies or drop unsupported claims. Run `git log --oneline -15 -- <scope-paths>`. Run the spec runner only if dependencies are already installed (never install packages). Match observed terms against your glossary label table using [references/terminology.md](references/terminology.md).
 
 ## Step 5: Write the document
 
-Call `Skill(skill: "write-artifact")` with:
-```
-path: research/{{date}}-<ticket id lowercased, if any>-<topic-slug>.md
-template: research
-frontmatter:
-  topic: <research question>
-  tags: research, <component names>
-  status: complete
-  researcher: research-codebase
-  ticket: <id, if any>
----BODY---
-<body from templates/research-doc-template.md>
-```
-Fill the body from [templates/research-doc-template.md](templates/research-doc-template.md): every section, "None found" where empty. A reply starting `Error:` means nothing was written: fix the args and retry once. Add GitHub permalinks (`gh repo view --json owner,name`) only when the commit is pushed.
+- **Do**: Fill [templates/research-doc-template.md](templates/research-doc-template.md) completely (`"None found"` for empty sections; GitHub permalinks via `gh repo view --json owner,name` only when pushed). Invoke `write-artifact` (`template: research`, `path: research/{{date}}-<ticket-lowercased-if-any>-<slug>.md`, frontmatter `topic`, `tags`, `status: complete`, `researcher: research-codebase`, optional `ticket`). Retry once on `Error:`.
+- **Artifact**: `research/YYYY-MM-DD-<slug>.md`.
 
-## Step 6: Present and ask
+## Step 6: Review and hand off
 
-Summarize in a few lines with the key file references and the Terminology observed counts. Then ask in one AskUserQuestion call:
-1. **Glossary** (only when some row's action isn't `none`): **Run /ubiquitous-language with these N rows** (recommended) / **Leave them in the doc**. With no glossary yet, the option reads **Start a glossary with /ubiquitous-language**.
-2. **Follow-up**: **Done** / **Research a follow-up** (the user names it). A follow-up runs Steps 3–4 on the narrower question and is appended under "Follow-up Research" with Edit, updating `last_updated`.
-
-## Step 7: Hand off
-
-In this order:
-1. When chosen: `Skill(skill: "ubiquitous-language", args: "<scheme, or 'new'> — terms observed in research on <topic> (<doc path>): <rows whose action isn't none>")`.
-2. With a ticket: `Skill(skill: "linear-ticket-status-sync", args: "<id> research-codebase")`.
-
-## Guidelines
-
-1. **Live code wins.** Docs and prior research are context; where they disagree with the code, document the code and note the disagreement.
-2. **file:line for every claim**, including in the Summary.
-3. **Domain terms only.** Framework words (`handler`, `service`, `client`, `repository`) are not domain terms unless the business uses them.
-4. **One document per run.** Follow-ups append to it.
+- **Gate**: Share key `file:line` findings and **Terminology observed** counts; ask (1) whether to send non-`none` rows to `ubiquitous-language` (skip if none), and (2) whether to finish or research a narrower follow-up (appended under **Follow-up Research** with updated `last_updated`).
+- **Handoff**: Run `ubiquitous-language` if chosen, then `linear-ticket-status-sync` (`<id> research-codebase`) if a ticket ID is attached and Linear is configured.
 
 ## Troubleshooting
 
-- **No glossary or decisions**: every term row is `propose concept` in scheme `new`; the doc says no glossary exists. Never create `research/glossary/` here.
-- **A prior cites a file that doesn't exist**: list it under Open Questions; it settles nothing.
-- **The spec runner can't run** (dependencies missing): count scenarios by reading and label the baseline "by reading, not run".
-- **A worker over-claims** (a caller that isn't there, a category that doesn't fit): the Step 4 read catches it; fix the claim in the doc.
+- **No glossary or decisions exist**: Mark terms `propose concept` in scheme `new`; never create `research/glossary/`.
+- **Spec runner missing deps**: Count scenarios by reading and mark baseline `"by reading, not run"`.
+- **Prior doc cites missing file**: List under **Open Questions**; it settles nothing.

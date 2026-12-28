@@ -1,107 +1,50 @@
 ---
 name: ddd-decompose
-description: "DDD Step 3 (Decompose): break the domain into sub-domains and bounded contexts. Use after EventStorming when you have an event catalog and need to draw context boundaries. Triggers on 'decompose the domain', 'identify bounded contexts', 'split into subdomains'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, Task
-argument-hint: [domain-name]
+description: >-
+  Runs DDD Step 3 (Decompose) to group an EventStorming catalog into cohesive
+  sub-domains and bounded contexts using language shifts, pivotal events, and
+  actor boundaries, writing research/ddd/03-sub-domains.md. Use after
+  EventStorming when drawing bounded context boundaries (e.g. "DDD Step 3",
+  "decompose the domain", "identify bounded contexts"). Do not use for
+  EventStorming (use ddd-discover), Core/Supporting/Generic classification (use
+  ddd-strategize), or context mapping (use ddd-connect).
+metadata:
+  category: ddd
+  arguments: "[domain-name]"
 ---
 
 # DDD Step 3: Decompose
 
-Ultrathink about language boundaries and context separation. Consider where vocabulary shifts meaning, where pivotal events mark phase transitions, and where actor responsibilities diverge.
+Draw bounded context boundaries by spotting language shifts, pivotal events, and actor transitions in the EventStorming catalog.
 
-Identify bounded context boundaries by analyzing language patterns in the event catalog.
-
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-
-## Prerequisites
-
-- `research/ddd/02-event-catalog.md` must exist (run `/ddd-discover` first)
-- `research/ddd/01-alignment.md` should be accessible
-
-## Process Steps
-
-### Step 1: Read Prerequisites
-
-1. Read `research/ddd/02-event-catalog.md` completely
-2. Read `research/ddd/01-alignment.md` for business context
-
-### Step 2: Spawn Context Analyzer Agent
-
-Spawn a `ddd-context-analyzer` agent:
-- Provide paths to alignment doc and event catalog
-- Instruct to identify language clusters, pivotal events, and sub-domain classifications
-
-### Step 3: Present Proposed Boundaries
-
-Present boundaries and validate each interactively:
-
-```
-## Proposed Sub-domain Boundaries
-
-### 1. [Context Name]
-**Building blocks**: E1, E3, C1, C4, A1, P1, R1
-**Core vocabulary**: [key terms]
-**Boundary signal**: [why separate — language shift, pivotal event, actor change]
-
+```text
+01 Align → 02 Discover → [03 Decompose] → 04 Strategize → 05 Connect → 06 Define → 07 Plan
+02-event-catalog.md → Cluster by language & pivots → Validate boundaries → 03-sub-domains.md
 ```
 
-After presenting each proposed boundary, get validation using AskUserQuestion:
-- **Boundary check**: Does the [Context Name] boundary grouping make sense?
-- Options should cover: grouping correct, blocks misplaced, should be split, should be merged
+## Rules & ID Continuity Contract
 
-Tailor options to the specific context being reviewed.
+| Rule | Exact Contract / Why |
+|---|---|
+| **Require Step 2** | Stop cleanly if `research/ddd/02-event-catalog.md` is missing—direct the user to run `ddd-discover` first. |
+| **Preserve IDs verbatim** | Reference exact `E#`, `C#`, `A#`, `P#`, `R#` IDs from `02-event-catalog.md`—never rename or renumber. |
+| **Language splits contexts** | Overloaded nouns meaning different things across flows (e.g., `"Order"` in checkout vs fulfillment) are primary split signals. |
+| **Preliminary strategy only** | Tag sub-domains provisionally; final Core/Supporting/Generic investment calls happen in `ddd-strategize`. |
 
-### Step 4: Validate Pivotal Events
+## Workflow
 
-Present pivotal events as boundary markers with from/to context transitions.
+### 1. Read prerequisites
+- **Do**: Read `research/ddd/02-event-catalog.md` completely and `research/ddd/01-alignment.md` for business context.
+- **Gate**: Stop if `02-event-catalog.md` is missing.
 
-After presenting pivotal events as boundary markers, get validation using AskUserQuestion:
-- **Pivotal events**: Do these events correctly mark boundaries between contexts?
-- Options should cover: events correct, missing pivotal events, wrong boundaries
+### 2. Cluster contexts & find boundary signals
+- **Do**: Delegate to `ddd-context-analyzer` if supported (else analyze directly) to identify language clusters, pivotal events, colliding terms, and ambiguous boundary blocks.
 
-Tailor options based on the specific pivotal events discovered.
+### 3. Validate boundaries one by one
+- **Gate**: Present each candidate context (exact IDs, core vocabulary, boundary signal) and ask: *correct* / *misplaced blocks* / *split* / *merge*. Confirm pivotal events (`from → to` transitions) and ambiguous blocks (place in A, place in B, or duplicate with distinct meaning + rationale).
 
-### Step 5: Resolve Ambiguous Groupings
+### 4. Diagram & write `research/ddd/03-sub-domains.md`
+- **Artifact**: Valid Mermaid sub-domain map + bounded contexts, core vocabulary, pivotal events, colliding terms, and boundary decisions.
 
-For each ambiguous building block, present trade-offs and ask:
-
-For each ambiguous building block, present trade-offs and get a decision using AskUserQuestion:
-- **Placement decision**: Where should [Block ID] go — [Context A] or [Context B]?
-- Options should include the candidate contexts plus "duplicate in both" if the concept has different meanings in each
-
-Tailor options based on the specific block and its relationships. Document the user's rationale for each decision.
-
-### Step 6: Build Sub-domain Map
-
-Create Mermaid diagram showing Core/Supporting/Generic sub-domains and relationships.
-
-### Step 7: Write Sub-domains Artifact
-
-Create `research/ddd/03-sub-domains.md` with bounded contexts, pivotal events, language shifts, and boundary decisions.
-
-### Step 8: Prompt Next Step
-
-```
-Sub-domain map written to `research/ddd/03-sub-domains.md`.
-
-Summary:
-- [N] bounded contexts: [N] core, [N] supporting, [N] generic
-- [N] pivotal events marking boundaries
-
-Next step: Run `/ddd-strategize` to classify sub-domains and make investment decisions.
-```
-
-## Guidelines
-
-1. **Language is the primary signal**: Shared vocabulary = same context
-2. **Validate each boundary individually**: Don't present all as done deal
-3. **Pivotal events are strongest markers**: Phase transitions indicate boundaries
-4. **Don't force symmetry**: Contexts can be vastly different sizes
-5. **Preserve building block IDs**: E1, C1, A1, P1, R1 from event catalog
-6. **Preliminary classifications only**: Full analysis in `/ddd-strategize`
+### 5. Hand off
+- Summarize context counts and pivotal events; suggest `ddd-strategize` (Step 4).

@@ -1,90 +1,51 @@
 ---
 name: ddd-connect
-description: "DDD Step 5 (Context Mapping): define relationships and integration patterns between bounded contexts. Use after bounded contexts are defined and you need to map how they communicate. Triggers on 'map the contexts', 'connect bounded contexts', 'draw the context map'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion
-argument-hint: [domain-name]
+description: >-
+  Runs DDD Step 5 (Context Mapping) to define upstream/downstream relationships
+  and DDD integration patterns (Customer-Supplier, Conformist, ACL, OHS,
+  Published Language, Shared Kernel, Separate Ways, Partnership) between
+  bounded contexts in research/ddd/05-context-map.md. Use after strategic
+  classification to map how contexts communicate (e.g. "DDD Step 5", "map the
+  contexts", "draw the context map"). Do not use for creating sub-domains (use
+  ddd-decompose) or Bounded Context/Aggregate canvases (use ddd-define).
+metadata:
+  category: ddd
+  arguments: "[domain-name]"
 ---
 
 # DDD Step 5: Connect (Context Mapping)
 
-Ultrathink about inter-context relationships and integration patterns. Consider power dynamics between teams, data ownership, translation needs, and the cost of coupling.
+Define upstream/downstream relationships, translation boundaries, and concrete transport mechanisms between bounded contexts.
 
-Define relationships between bounded contexts using standard context mapping patterns.
-
-**Input**: $ARGUMENTS
-
-## Current Context
-
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-
-## Prerequisites
-
-- `research/ddd/04-strategy.md` must exist (run `/ddd-strategize` first)
-- `research/ddd/03-sub-domains.md` for context boundaries
-
-## Process Steps
-
-### Step 1: Read Prerequisites
-
-1. Read `research/ddd/04-strategy.md` completely
-2. Read `research/ddd/03-sub-domains.md` for boundaries and shared events
-3. Read `research/ddd/02-event-catalog.md` for full building block details
-
-### Step 2: Present Context Mapping Patterns
-
-Brief user on patterns: Partnership, Customer-Supplier, Conformist, ACL, OHS, Published Language, Shared Kernel, Separate Ways.
-
-### Step 3: Identify Context Pairs
-
-From shared events, identify all context pairs with direction.
-
-### Step 4: Define Each Relationship Interactively
-
-For each context pair, present shared events and direction, then get a decision using AskUserQuestion:
-- **Pattern selection**: What integration pattern fits between [Context A] (upstream) and [Context B] (downstream)?
-- Options should include the most relevant patterns: Customer-Supplier, Conformist, ACL, Partnership
-- Note that "Other" allows selecting from remaining patterns (OHS, Published Language, Shared Kernel, Separate Ways)
-
-Tailor options based on the specific relationship characteristics discovered.
-
-### Step 5: Document Data Flow
-
-For each relationship: what data crosses, in what format, what translation is needed.
-
-### Step 6: Build Context Map Diagram
-
-Create Mermaid diagram showing all contexts and relationships with pattern labels.
-
-After presenting the complete context map diagram, get validation using AskUserQuestion:
-- **Map review**: Does this context map accurately represent all relationships?
-- Options should cover: map correct, missing relationships, wrong patterns
-
-Tailor options based on the specific map presented.
-
-### Step 7: Write Context Map Artifact
-
-Create `research/ddd/05-context-map.md` with relationship details, integration summary, and ACL specifications.
-
-### Step 8: Prompt Next Step
-
-```
-Context map written to `research/ddd/05-context-map.md`.
-
-Summary:
-- [N] context relationships mapped
-- Patterns used: [list]
-- [N] ACLs identified
-
-Next step: Run `/ddd-define` to build Bounded Context Canvases and Aggregate Design Canvases.
+```text
+01–03 → 04 Strategize → [05 Connect] → 06 Define → 07 Plan
+03-sub-domains + 04-strategy → Pick pattern per pair → Context map → 05-context-map.md
 ```
 
-## Guidelines
+## Rules & Inline Contracts
 
-1. **User chooses patterns**: Present options with context, let user decide
-2. **Direction matters**: Upstream publishes, downstream consumes
-3. **ACL protects core domains**: Generic->core almost always needs ACL
-4. **OHS for multiple consumers**: 3+ consumers = Open Host Service
-5. **Preserve building block IDs**: Continue referencing E1, C1
-6. **Practical integration**: Note actual mechanism (events, API, queue)
+| Rule | Exact Contract / Why |
+|---|---|
+| **Require Steps 3 & 4** | Stop cleanly if `03-sub-domains.md` or `04-strategy.md` is missing—never invent context boundaries. |
+| **Protect Core domains** | Generic → Core edges almost always need an **Anti-Corruption Layer (ACL)**. Use **Open Host Service (OHS)** for 3+ consumers. |
+| **No shared model? Separate.** | When teams have conflicting models and no shared language, recommend **ACL** or **Separate Ways**. |
+| **Preserve IDs & transport** | Keep `E#`/`C#` IDs from `02-event-catalog.md` and name the real mechanism (events, HTTP API, queue). |
+
+## Workflow
+
+### 1. Read prerequisites
+- **Do**: Read `research/ddd/04-strategy.md`, `03-sub-domains.md`, and `02-event-catalog.md`.
+- **Gate**: Stop if `03-sub-domains.md` or `04-strategy.md` is missing.
+
+### 2. Identify context pairs
+- **Do**: Recap the 8 patterns (`Partnership`, `Customer-Supplier`, `Conformist`, `ACL`, `OHS`, `Published Language`, `Shared Kernel`, `Separate Ways`). Derive every `upstream → downstream` pair from shared events/flows.
+
+### 3. Define each relationship
+- **Gate**: For each pair, present direction, shared events, and friction; ask the user to choose the fitting pattern (highlighting top 3–4 options plus the rest). Record payload format, translation/ACL rules, and transport mechanism.
+
+### 4. Diagram, confirm & write `research/ddd/05-context-map.md`
+- **Do**: Draw a labeled Mermaid context map and confirm accuracy.
+- **Artifact**: `research/ddd/05-context-map.md` (diagram, relationship rationale, integration summary, ACL specs).
+
+### 5. Hand off
+- Summarize relationship count, patterns used, and ACL count; suggest `ddd-define` (Step 6).

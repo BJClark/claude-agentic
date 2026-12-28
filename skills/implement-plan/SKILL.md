@@ -1,93 +1,69 @@
 ---
 name: implement-plan
-description: "Implement technical plans phase-by-phase with automated verification and phase gates between phases. Use when you have an approved plan file and are ready to execute it. Triggers on 'implement the plan', 'execute this plan', 'start implementation'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Edit, Bash(git *), Task, TodoWrite, AskUserQuestion, Skill
-argument-hint: [plan-file-path]
+description: >-
+  Executes an approved implementation plan phase-by-phase with automated
+  verification checks and user gates between phases. Checks frontmatter approval
+  before editing code, delegates each phase to an isolated developer role, and
+  syncs Linear on completion. Use when an approved plan file is ready to build
+  (e.g. "implement the plan", "execute Phase 2", "start implementation of
+  plans/..."). Do not use for creating or revising plans (use create-plan or
+  iterate-plan), validating finished code against a plan (use validate-plan), or
+  driving the full ticket lifecycle (use qrspi).
+compatibility: Uses git; optional subagent delegation and Linear MCP sync.
+metadata:
+  category: implementation
+  arguments: "[plan-file-path]"
 ---
 
 # Implement Plan
 
-Implement the approved technical plan at: **$ARGUMENTS**
+Orchestrate an approved implementation plan one phase at a time, delegating each phase to an isolated `developer` role so edits and test logs stay out of the main conversation.
 
-You are an orchestrator. Each phase of the plan is implemented by a `developer` subagent in an isolated context — your job is to delegate, gate, and sync. Do NOT read implementation files, make edits, or run verification yourself; the subagent does that and returns a compact report.
+```text
+Quick (1 phase):  Read plan → Approval gate (if draft) → Delegate phase → Phase gate → Sync*
+Full (multi):     Read plan → Approval gate (if draft) → Loop unchecked phases → Sync*
+                  (*Linear sync runs on final phase when a ticket ID exists)
+```
 
-## Current Context
+## Rules & Inline Contracts
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Modified Files**: !`git status --short`
+| Rule | Exact Contract / Why |
+|---|---|
+| **Draft plans stop** | Frontmatter `status: draft` cannot execute until a human explicitly approves the plan, any `draft` tech spec, and any `proposed` decision records. |
+| **Orchestrate, do not sprawl** | When subagents are supported, do not read/edit implementation files or run verification directly in the main loop—delegate to `developer` and keep only its compact report. |
+| **Trust `- [x]` checkboxes** | Resume from the first unchecked item unless the user explicitly asks to re-verify earlier phases. |
+| **No scope creep on blockers** | On `blocked` or `partial`, report exact blockers and stop—never patch around failures silently or expand scope. |
+| **Manual checks stay human** | Tick manual-verification checkboxes only after the user confirms they passed. |
 
-## Getting Started
+## Inputs & Loading
 
-When given a plan path:
-- Read the plan file once, fully (no limit/offset) — you need its structure, phase list, and current checkbox state
-- Identify the first unchecked phase (or the phase the user specified)
-- If no plan path was provided, ask for one and wait
+- Path to a plan file (e.g., `plans/2026-12-15-billing-retries.md`), optionally naming a specific phase. If omitted, ask and wait.
+- Check git branch, latest commit, and modified files. Read the full plan once to inspect phases, frontmatter `status`, and checkbox state.
 
 ## Approval gate
 
-Before delegating anything, check the plan's frontmatter `status`. A `draft` plan is not built until a person approves it. Other values, or no `status`, carry on.
+Check frontmatter `status:` before delegating anything:
+- **If `status: draft`**: Read every record in `decisions:` and any linked `tech_spec`. Ask the user (**Approve and build** / **Stop**), naming the plan, every `proposed` record, and the spec if still `draft`.
+  - If no human answers (or the run was told to assume recommended options), stop with zero edits and report what needs review.
+  - On explicit human approval: set the plan (and any `draft` spec) to `approved`; set each `proposed` decision record to `accepted` and add `user` to `decision-makers`; set any record referenced by `supersedes` to `superseded`.
+- **Other `status` or no `status` field**: Proceed to Execution.
 
-For a `draft` plan, read the decision records in its `decisions:` list and its `tech_spec`, then ask with AskUserQuestion, naming the plan, every record still `proposed`, and the spec if it is `draft`:
-- **Approve and build**
-- **Stop**
+## Execution Loop
 
-Only a person's answer approves. If AskUserQuestion is unavailable or gets no reply, or the run was told to take recommended options, stop without changing any file and report what needs review.
+### 1. Delegate target phase
+- **Do**: Pick the first unchecked phase (or the requested phase). Delegate to a `developer` subagent (or isolated scope) with: absolute plan path, phase number + title, any ticket ID from plan/branch, and session constraints.
+- **Note**: The developer implements only that phase, runs its automated verification (plus [scripts/verify.sh](scripts/verify.sh) where applicable), ticks automated checkboxes, and returns `status`, files changed, verification results, and manual checks.
 
-On approval, use `Edit` to set the plan and a `draft` spec to `approved`, and each `proposed` record in that list to `accepted`, adding `user` to its `decision-makers`. If an accepted record has a `supersedes`, set the old record's `status` to `superseded`.
+### 2. Handle report & phase gate
+- **`blocked` or `partial`**: Surface blockers/deviations and stop.
+- **`completed`**: Summarize changed files, automated results, and pending manual checks.
+- **Gate**: Ask to proceed to the next phase (once manual checks pass), fix issues first, review changes, or stop here. *(If the user explicitly asked for multiple consecutive phases, skip intermediate gates until the last requested phase.)* Only tick manual checkboxes after confirmation (via a short `developer` task or one direct edit to the plan).
 
-## Per-Phase Loop
+### 3. Sync Linear on final phase
+- When the last phase finishes and a ticket ID exists in the plan or branch (and Linear is configured), invoke `linear-ticket-status-sync` (`<TICKET-ID> implement-plan`).
 
-For each phase you intend to implement:
+## Troubleshooting
 
-### 1. Delegate implementation
-
-Spawn a `developer` subagent via the `Task` tool:
-
-- `subagent_type`: `"developer"`
-- `description`: short, e.g. `"Implement phase N of <plan>"`
-- `prompt`: include
-  - Absolute path to the plan file
-  - Which phase to implement (number + title)
-  - The Linear ticket identifier if one is present in the plan or branch name
-  - Any relevant constraint the user has already communicated in this session
-
-The subagent will read the plan and files itself, implement the phase, run verification, update plan checkboxes, and return a structured report. Its tool calls do NOT accumulate in your context.
-
-### 2. Handle the report
-
-If the subagent reports `status: blocked` or `partial`, surface the blockers/divergences to the user and stop. Do not paper over failures by spawning another subagent.
-
-If the subagent reports `status: completed`, proceed to the gate.
-
-### 3. Phase Gate
-
-Use `AskUserQuestion` to gate progression:
-
-- Question: `Phase [N] Complete - Ready for Manual Verification`
-- Summarize what the subagent reported (files changed, verification results)
-- List the manual verification items the subagent returned
-- Options covering: proceed to next phase, fix issues first, review changes, stop here
-
-If the user asked you to execute multiple phases consecutively, skip the gate until the last one. Otherwise assume one phase per invocation.
-
-Do not tick manual-verification checkboxes in the plan yourself — only do so after the user confirms the manual steps passed, by spawning a short `developer` task to tick them (or ask the user to confirm and then use `Edit` on the plan once, if that's cheaper).
-
-## Resuming Work
-
-If the plan has existing `- [x]` checkmarks:
-- Trust that completed work is done
-- Ask the subagent to pick up from the first unchecked item in the targeted phase
-- Do not re-verify previous phases unless the user asks
-
-## Linear Sync
-
-When the last phase of the plan is complete, if a Linear ticket was detected in the plan or the current branch name, invoke `/linear-ticket-status-sync [TICKET-ID] implement-plan` via the `Skill` tool to sync progress and advance the ticket status.
-
-## What NOT to do here
-
-- Do not `Read` or `Edit` source files the plan references — delegate to the subagent
-- Do not run `make check test` or other verification — the subagent does that
-- Do not use `Bash` for anything except the context-gathering `git` calls at the top
-- Do not expand the plan's scope in response to a blocker — stop and ask the user
+- **Plan lacks `status:`**: Confirm with the user if unsure before executing.
+- **`verify.sh` reports missing config**: Run the project's actual test/lint commands listed in the plan.
+- **Blocker outside plan scope**: Stop and ask whether to revise via `iterate-plan`.

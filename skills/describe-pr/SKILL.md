@@ -1,92 +1,61 @@
 ---
 name: describe-pr
-description: "Generate PR descriptions following repository templates from the diff and commit history. Use when you have an open PR or branch and need a well-structured description. Triggers on 'write PR description', 'describe this PR', 'fill out the PR body'."
-model: sonnet
-allowed-tools: Read, Grep, Glob, Bash(gh *), Bash(git *), Write, Edit, AskUserQuestion, Skill
-argument-hint: [pr-number]
+description: >-
+  Generates and updates GitHub PR descriptions following repository templates
+  from the PR diff, commit history, and verification results, saving a copy to
+  prs/{number}_description.md and syncing Linear status if a ticket is in the
+  branch name. Use when writing, refreshing, or filling out a pull request body
+  (e.g. "write PR description", "describe PR #640", "fill out the PR body"). Do
+  not use for continuously watching CI/review comments (use babysit-pr), setting
+  up a local review worktree (use local-review), or drafting commit messages
+  (use commit).
+compatibility: Requires git and GitHub CLI (gh) with repository access; optional Linear sync.
+metadata:
+  category: review
+  arguments: "[pr-number]"
 ---
 
-# Generate PR Description
+# Describe PR
 
-Generate comprehensive pull request descriptions following the repository's standard template.
+Generate a concise, scannable pull request description from the full diff and commit history, save it locally, update GitHub, and sync Linear when a ticket ID is in the branch name.
 
-**Input**: $ARGUMENTS
+```text
+Quick (small PR):  Load template → Read diff + commits → Save & gh pr edit → Linear sync*
+Full (larger PR):  Load template → Read diff + extra context → Run checks → Save & gh pr edit → Sync*
+                   (*only when a ticket ID matches the branch name)
+```
 
-## Current Context
+## Rules & Inline Contracts
 
-- **Branch**: !`git branch --show-current`
-- **Last Commit**: !`git log -1 --oneline`
-- **Modified Files**: !`git status --short`
+| Rule | Exact Contract / Why |
+|---|---|
+| **Template precedence** | Check `.github/pull_request_template.md` → `docs/pr_template.md` → [templates/pr-template.md](templates/pr-template.md). |
+| **Explain "why"** | Highlight user impact, breaking changes, and migration notes—not just a list of touched files. |
+| **Honest verification** | Tick only checks actually executed. Leave manual or unrun checks unchecked and note them for the user. |
+| **Never guess a PR** | If the current branch has no open PR and no number was passed, list open PRs and ask which one. |
 
 ## Steps
 
-### 1. Read PR Description Template
+### 1. Load context & template
+- **Do**: Check git branch, latest commit, and modified files. Read the highest-precedence PR template found above.
 
-- Check for `.github/pull_request_template.md` or `docs/pr_template.md`
-- If found, read it to understand sections/requirements
-- If no template, use the default in [templates/pr-template.md](templates/pr-template.md)
+### 2. Identify PR & existing draft
+- **Do**: Run `gh pr view --json url,number,title,state` if no number was passed. If none exists on the branch, run `gh pr list --limit 10 --json number,title,headRefName,author` and ask. Read any existing `prs/{number}_description.md` or `thoughts/shared/prs/{number}_description.md`.
 
-### 2. Identify PR to Describe
+### 3. Gather diff & metadata
+- **Do**: Run `gh pr diff {number}` and `gh pr view {number} --json url,title,number,state,baseRefName,commits`. Read referenced files outside the diff when context is unclear.
 
-- Check current branch for PR: `gh pr view --json url,number,title,state 2>/dev/null`
-- If no PR on current branch, list open PRs: `gh pr list --limit 10 --json number,title,headRefName,author`
-- Ask user which PR to describe
+### 4. Analyze & run verification
+- **Do**: Separate user-facing changes from internal refactors, flag breaking changes/migrations, and run available repo verification commands (leaving manual checks unchecked).
 
-### 3. Check for Existing Description
+### 5. Save draft & update GitHub
+- **Do**: Fill every template section concisely (problem, changes, technical notes, changelog, breaking/migration notes, verification). Save to `prs/{number}_description.md` (or `thoughts/shared/prs/{number}_description.md` if that folder is already used), then run `gh pr edit {number} --body-file <path>`.
+- **Artifact**: Updated local markdown file + updated GitHub PR body (remind user of any unchecked items).
 
-- Check for `prs/{number}_description.md` or `thoughts/shared/prs/{number}_description.md`
-- If exists, read it and inform user you'll update it
+### 6. Sync Linear (if applicable)
+- **Do**: If the branch name contains a ticket ID (e.g. `ENG-1234`) and Linear is configured, invoke `linear-ticket-status-sync` (`<TICKET-ID> describe-pr`).
 
-### 4. Gather PR Information
+## Troubleshooting
 
-- Full diff: `gh pr diff {number}`
-- Commit history: `gh pr view {number} --json commits`
-- Base branch: `gh pr view {number} --json baseRefName`
-- PR metadata: `gh pr view {number} --json url,title,number,state`
-
-If error about no default remote: instruct user to run `gh repo set-default`
-
-### 5. Analyze Changes Thoroughly
-
-- Read entire diff carefully
-- For context, read referenced files not shown in diff
-- Understand purpose and impact of each change
-- Identify user-facing changes vs internal implementation
-- Look for breaking changes or migration requirements
-
-### 6. Handle Verification Requirements
-
-- **If command can be run** (`make check test`, etc.): Run it and mark result
-- **If requires manual testing**: Leave unchecked, note for user
-- Document verification steps you couldn't complete
-
-### 7. Generate Description
-
-Fill out each template section thoroughly:
-- Be specific about problems solved and changes made
-- Focus on user impact where relevant
-- Include technical details in appropriate sections
-- Write concise changelog entry
-- Ensure all checklist items addressed
-
-### 8. Save Description
-
-Write to `prs/{number}_description.md` or `thoughts/shared/prs/{number}_description.md`
-
-### 9. Update PR
-
-- Update PR: `gh pr edit {number} --body-file [path-to-description]`
-- Confirm update successful
-- If verification steps unchecked, remind user
-
-### 10. Linear Sync
-
-After updating the PR, check if the branch name contains a Linear ticket reference (e.g., `ENG-1234`, `eng-1234`, or similar patterns). If found, automatically invoke `/linear-ticket-status-sync [TICKET-ID] describe-pr` using the Skill tool to sync the PR and advance the ticket status.
-
-## Guidelines
-
-- Works across different repositories — always read local template
-- Be thorough but concise — descriptions should be scannable
-- Focus on "why" as much as "what"
-- Include breaking changes or migration notes prominently
-- Always attempt to run verification commands when possible
+- **`gh: no default remote`**: Ask the user to run `gh repo set-default` and retry.
+- **Verification fails or tool unavailable**: Record exact command/reason and leave the checkbox unchecked.
