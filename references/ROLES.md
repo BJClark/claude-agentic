@@ -50,7 +50,7 @@ A role's surface determines whether it runs **inline** (in the main session, wit
 | **Model tier** | opus |
 | **Tool scope** | Inline: skill tools (see each skill's `allowed-tools`). Batch agent: Read, Grep, Glob, Write. |
 | **Embodied by** | Persona framing in `skills/tech-spec/SKILL.md`, `skills/improve-codebase-architecture/SKILL.md`, `skills/create-plan/SKILL.md`; `agents/architect.md` for batch work. |
-| **Architect-family specialists** | `agents/ddd-event-discoverer.md`, `agents/ddd-context-analyzer.md`, `agents/ddd-canvas-builder.md` — named specialists, opus, invoked by DDD step-skills. |
+| **Architect-family specialists** | `plugins/domain-design/agents/ddd-event-discoverer.md`, `plugins/domain-design/agents/ddd-context-analyzer.md`, `plugins/domain-design/agents/ddd-canvas-builder.md` — named specialists, opus, invoked by DDD step-skills. |
 | **Invocation contract (batch)** | Caller states: the design constraint. Architect reads relevant code, produces one alternative interface design, writes it to `thoughts/shared/<ticket>-arch-alternative.md`, and returns a ≤300-word summary of the interface and key trade-off. Never asks questions; never blocks on user input. |
 
 **Contract boundaries (inline)**: drives design decisions with the user via AskUserQuestion; does not implement. **Contract boundaries (batch)**: does not interact; does not call AskUserQuestion; writes one artifact and returns.
@@ -65,7 +65,7 @@ A role's surface determines whether it runs **inline** (in the main session, wit
 | **Surface** | Inline persona only. No standing PM subagent — gates require `AskUserQuestion`. |
 | **Model tier** | opus |
 | **Tool scope** | Skill tools (see `pm-synthesize` `allowed-tools`) |
-| **Embodied by** | Persona framing in `skills/pm-synthesize/SKILL.md` |
+| **Embodied by** | Persona framing in `plugins/domain-design/skills/pm-synthesize/SKILL.md` |
 | **Invocation contract** | Caller passes: story map path (optional; skill will discover if absent). PM reads Jeff Patton artifacts and DDD artifacts, synthesizes a machine-readable build plan at `research/pm/build-plan.md`, and confirms with the user at each major decision. |
 
 **Contract boundaries**: synthesizes from existing artifacts; does not invent requirements; does not execute Linear writes (that is a separate downstream step).

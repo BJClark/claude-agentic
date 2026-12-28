@@ -1,0 +1,15 @@
+{
+  "name": "claude-agentic",
+  "description": "Will Clark's Claude skills, packaged as plugins for Claude Desktop, claude.ai and Claude Code.",
+  "owner": {
+    "name": "Will Clark",
+    "url": "https://github.com/BJClark"
+  },
+  "plugins": [
+    {
+      "name": "domain-design",
+      "source": "./plugins/domain-design",
+      "description": "Turn a product brief into a domain model and a build plan: guided domain-driven design, a shared glossary, decision records, and questions that stress-test a plan or spec."
+    }
+  ]
+}

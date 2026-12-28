@@ -26,12 +26,16 @@ bash claude-agentic/scripts/install.sh
 Or copy manually:
 
 ```bash
-mkdir -p ~/.claude
-cp -r claude-agentic/agents ~/.claude/
-cp -r claude-agentic/skills ~/.claude/
+mkdir -p ~/.claude/agents ~/.claude/skills
+cp -r claude-agentic/agents/* claude-agentic/plugins/*/agents/* ~/.claude/agents/
+cp -r claude-agentic/skills/* claude-agentic/plugins/*/skills/* ~/.claude/skills/
 ```
 
-Skills are available immediately — use `/ddd`, `/pm`, `/create-plan`, `/research-codebase`, etc. All workflows live in `skills/`.
+Skills are available immediately — use `/ddd`, `/pm`, `/create-plan`, `/research-codebase`, etc. Most live in `skills/`; the domain design ones are in `plugins/domain-design/`.
+
+### Claude Desktop and claude.ai
+
+The domain design skills (`/ddd`, `/grill-me`, `/ubiquitous-language`, `/pm`) are also a plugin. On your plugins page, choose **Add > Add marketplace**, enter `BJClark/claude-agentic`, and install Domain Design. The other skills need a code checkout and a terminal, so they stay in Claude Code. See [the plugin's README](plugins/domain-design/README.md).
 
 ### Cursor
 
