@@ -114,5 +114,7 @@ After all improvements:
 1. Fetch the current list of all stories in the project (including newly created ones)
 2. Identify which stories are NOT already at or past "Ready for Research"
 3. Look up the correct "Ready for Research" state ID from `skills/linear/references/ids.md`
-4. Present the transition plan and get confirmation using AskUserQuestion
-5. Execute approved transitions via `update_issue`
+4. Leave out cards with an open blocker or an unanswered question
+5. Present the transition plan using AskUserQuestion: list each card, mark the delegated ones, and say that
+   moving a card to Ready for Research can start automated work on it. Move nothing without a yes
+6. Execute approved transitions via `update_issue`

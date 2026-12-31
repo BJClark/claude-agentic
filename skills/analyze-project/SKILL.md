@@ -32,6 +32,7 @@ Resolve project + initiative/siblings → Confirm scope → Score stories & 5-di
 | **Respect sibling scope** | Check parent initiative + sibling projects so you never propose work owned elsewhere. |
 | **Append, never overwrite** | Preserve original story descriptions and append approved sections only. |
 | **Batch approvals (~5)** | Group story edits for approval instead of interrupting one card at a time. |
+| **Ask before starting work** | Moving a card to `Ready for Research` can start automated work, at once if it is delegated. Name the cards, say which are delegated, and wait for a yes. Leave blocked cards where they are: a blocking link does not hold them back. |
 | **Forward-only status** | Skip stories already at/past `Ready for Research` and record why in the summary. |
 
 ## Workflow
@@ -43,7 +44,7 @@ Resolve project + initiative/siblings → Confirm scope → Score stories & 5-di
 - **Gate**: Summarize **Starting state**, **End state**, and **Workstreams**; confirm scope before assessing stories.
 
 ### 3. Assess, triage & execute in batches
-- **Do**: Follow [references/analysis-criteria.md](references/analysis-criteria.md): score each story (skipping complete/forward-stage cards), run all 5 gap dimensions naming concrete missing stories, present triage report, apply approved updates/new stories in batches of ~5, and advance eligible cards forward-only to **Ready for Research**.
+- **Do**: Follow [references/analysis-criteria.md](references/analysis-criteria.md): score each story (skipping complete/forward-stage cards), run all 5 gap dimensions naming concrete missing stories, present triage report, apply approved updates/new stories in batches of ~5, and, only after the yes above, advance eligible unblocked cards forward-only to **Ready for Research**.
 
 ### 4. Summary
 - Present table: stories assessed, improved, skipped (with reason), new stories created, moved to `Ready for Research`, and any remaining cross-project concerns.

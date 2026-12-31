@@ -237,5 +237,8 @@
   {"id": "neg-05", "query": "Should we go ahead and commit this later once tests pass?", "expected_skill": null, "category": "negative", "confusable_with": ["commit"]},
   {"id": "neg-06", "query": "What makes a good user story in agile software development?", "expected_skill": null, "category": "negative", "confusable_with": ["analyze-project", "improve-issue"]},
   {"id": "neg-07", "query": "Format this JSON snippet nicely with 2-space indentation.", "expected_skill": null, "category": "negative", "confusable_with": []},
-  {"id": "neg-08", "query": "Translate 'Good morning' into French and Japanese.", "expected_skill": null, "category": "negative", "confusable_with": []}
+  {"id": "neg-08", "query": "Translate 'Good morning' into French and Japanese.", "expected_skill": null, "category": "negative", "confusable_with": []},
+  {"id": "linear-pm-p5", "query": "Turn research/pm/build-plan.md into a Linear project with tickets", "expected_skill": "linear-pm", "category": "positive", "confusable_with": ["pm-synthesize", "linear"]},
+  {"id": "linear-pm-p6", "query": "What's safe to start in the Checkout project right now?", "expected_skill": "linear-pm", "category": "positive", "confusable_with": ["linear", "analyze-project"]},
+  {"id": "linear-pm-p7", "query": "Is the health and status on our Linear project still true given its tickets?", "expected_skill": "linear-pm", "category": "positive", "confusable_with": ["analyze-project", "linear"]}
 ]
