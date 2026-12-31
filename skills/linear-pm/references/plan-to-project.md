@@ -19,5 +19,5 @@ list, stop and ask; do not make up tickets.
 8. **Report** the project link, the counts, and the list of tickets that are safe to start. Starting one is a
    separate request and needs its own yes.
 
-The project description is for people. The factory gets only the project's name, so nothing a ticket needs may
+The project description is for people. The runner may get only the project's name, so nothing a ticket needs may
 live only there.

@@ -29,14 +29,14 @@ Confirm workspace & entity → Read what's in Linear → Draft (tickets, order, 
 
 ## Rules & Inline Contracts
 
-An automated runner ("the factory") may pick tickets up. It is certain to see only a ticket's own title, description and comments, and it does not wait for "blocked by" links.
+An automated runner may pick tickets up. It is certain to see only a ticket's own title, description and comments, and it does not wait for "blocked by" links.
 
 | Rule | Exact Contract / Why |
 |---|---|
 | **Each ticket stands alone** | The description carries the facts in [references/ticket-contract.md](references/ticket-contract.md). Never write "see the project" or "as discussed". Ask for what you can't find; don't invent it. |
 | **One ticket, one pull request** | Over about 400 changed lines of hand-written code, or more than one behaviour: propose a split. |
 | **Creating starts nothing** | New tickets go to **Backlog**, not delegated, whatever state a build plan names. |
-| **Ask before a move that starts work** | Todo, Ready for Research, Ready for Plan and In Progress can start the factory. Name each ticket, say work may start and whether it is delegated, then wait for a yes. |
+| **Ask before a move that starts work** | Todo, Ready for Research, Ready for Plan and In Progress can start the runner. Name each ticket, say work may start and whether it is delegated, then wait for a yes. |
 | **Never start a blocked ticket** | A link does not hold it back. It stays in Backlog until its blockers are Done. |
 | **Health from evidence** | Compare the status and health Linear shows with ticket states and target dates before proposing either. |
 | **Draft & confirm** | Show exact text, and a health rating (`onTrack`, `atRisk`, `offTrack`), before every write. |
