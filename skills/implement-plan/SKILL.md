@@ -51,7 +51,7 @@ Check frontmatter `status:` before delegating anything:
 ## Execution Loop
 
 ### 1. Delegate target phase
-- **Do**: Pick the first unchecked phase (or the requested phase). Delegate to a `developer` subagent (or isolated scope) with: absolute plan path, phase number + title, any ticket ID from plan/branch, and session constraints.
+- **Do**: Pick the first unchecked phase (or the requested phase). Delegate to a `developer` subagent (or isolated scope) with: absolute plan path, phase number + title, any ticket ID from plan/branch, session constraints, and the design-document rules the plan names for this phase, quoted with file and heading (when it names none, check [references/design-docs.md](references/design-docs.md)).
 - **Note**: The developer implements only that phase, runs its automated verification (plus [scripts/verify.sh](scripts/verify.sh) where applicable), ticks automated checkboxes, and returns `status`, files changed, verification results, and manual checks.
 
 ### 2. Handle report & phase gate

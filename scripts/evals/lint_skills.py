@@ -329,6 +329,14 @@ def main() -> int:
         if len(paths) > 1
     ]
 
+    # Each skill is installed on its own, so a shared reference is a copy. The copies must not drift.
+    copies: dict[str, list[str]] = {}
+    for fp in sorted(skills_dir.glob("*/references/design-docs.md")):
+        copies.setdefault(fp.read_text(encoding="utf-8"), []).append(str(fp))
+    if len(copies) > 1:
+        odd = min(copies.values(), key=len)
+        duplicate_errors.append(f"references/design-docs.md differs between skills: {', '.join(odd)}")
+
     # Check software-factory anchor headings across skills/ and sibling plugins/*/skills/
     anchor_errors: list[str] = list(duplicate_errors)
     plugins_dir = skills_dir.parent / "plugins"

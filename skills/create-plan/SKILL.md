@@ -54,7 +54,7 @@ These invariants come from [references/records.md](references/records.md) and [r
 
 ## Step 1: Resolve the input and load priors
 
-- **Do**: Check git branch/commit and existing folders (`research/glossary`, `research/decisions`, `research/ddd`, `.jeff/`, `plans/`, `thoughts/shared/`). Read the ticket (`thoughts/shared/tickets/<ID>*.md` or Linear), matching non-superseded `research/*techspec*.md`, matching research doc, glossary label table, and relevant accepted decisions directly (do not delegate). Skip missing folders silently.
+- **Do**: Check git branch/commit and existing folders (`research/glossary`, `research/decisions`, `research/ddd`, `.jeff/`, `plans/`, `thoughts/shared/`). Read the ticket (`thoughts/shared/tickets/<ID>*.md` or Linear), matching non-superseded `research/*techspec*.md`, matching research doc, glossary label table, relevant accepted decisions, and the parts of the design documents in scope ([references/design-docs.md](references/design-docs.md)) directly (do not delegate). Each rule the change touches gets a test in the phase that touches it; what the story map puts in a later release stays out. Skip missing folders silently.
 - **Gate**: Only if no input was given (ask what to plan) or the tech spec is `status: draft` (ask whether to plan from it or stop for `tech-spec`).
 
 ## Step 2: Choose size & research

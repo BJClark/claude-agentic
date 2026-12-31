@@ -115,6 +115,8 @@ plans/
     └── INSIGHTS.md
 ```
 
+**This layout is the usual one, not the only one.** Projects also keep decision records in `research/ADRs/` or `docs/adr/`, story maps in `<app>/.jeff/` or `research/story-map/*.storymap.md`, and number the DDD steps differently. Match on names (`*canvas*`, `*context-map*`, `*story*map*`, `adr*`, `decisions/`, `glossary/`) across the whole repository, not on these exact paths.
+
 ### What you do
 
 **Locate first**: glob filenames and grep contents across all four surfaces (`research/`, `research/ddd/`, `plans/`, `.jeff/`). Do not skip a surface just because the query seems scoped.

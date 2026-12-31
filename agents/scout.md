@@ -85,6 +85,8 @@ Think about synonyms and related concepts before searching. For "rate limiting,"
 
 ### Artifact-specific patterns
 
+**This layout is the usual one, not the only one.** Projects also keep decision records in `research/ADRs/` or `docs/adr/`, story maps in `<app>/.jeff/` or `research/story-map/*.storymap.md`, and number the DDD steps differently. Match on names (`*canvas*`, `*context-map*`, `*story*map*`, `adr*`, `decisions/`, `glossary/`) across the whole repository, not on these exact paths.
+
 - `research/**/*<topic>*.md` — research notes on a topic
 - `research/ddd/0*.md` — DDD step files by number
 - `.jeff/*STORY_MAP*.md` — story maps

@@ -51,7 +51,7 @@ Full:  Pin question → Load priors → Parallel fan-out (5 tracks) → Verify &
 
 ## Step 2: Load priors
 
-- **Do**: Read `research/glossary/index.yml` + listed schemes (else `.jeff/glossary/`) into a label table; read frontmatter (`id`, `title`, `status`) from `research/decisions/` (else `.jeff/decisions/`); skim term tables in `research/ddd/06-canvases.md` and `03-sub-domains.md` if present. Skip missing files silently.
+- **Do**: Read `research/glossary/index.yml` + listed schemes (else `.jeff/glossary/`) into a label table; read frontmatter (`id`, `title`, `status`) from `research/decisions/` (else `.jeff/decisions/`); find design documents (domain design, story map, decisions) with [references/design-docs.md](references/design-docs.md) and read the parts in scope: context, rules, events, relationships, story-map step. Skip missing files silently.
 
 ## Step 3: Investigate (inline Quick or parallel Full)
 
@@ -60,7 +60,7 @@ Full:  Pin question → Load priors → Parallel fan-out (5 tracks) → Verify &
   2. **Trace behavior** (data flow, state, error paths; split across 2 tracks for independent areas)
   3. **Acceptance / BDD harness** (Cucumber/Gherkin `.feature`, `pytest-bdd`, RSpec feature/request, Playwright/Cypress+cucumber, Behave, Capybara, Robot Framework; count scenarios by reading)
   4. **Domain terms** per [references/terminology.md](references/terminology.md)
-  5. **Prior artifacts** (`research/`, `plans/`, `.jeff/`, decisions touching scope)
+  5. **Prior artifacts** (`research/`, `plans/`, `.jeff/`, decisions touching scope, and the design documents Step 2 found, by path and heading); report where code and document differ as a fact
 
 ## Step 4: Verify and match terms
 
