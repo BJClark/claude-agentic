@@ -44,7 +44,7 @@ Pick the smallest size matching risk (see [references/complexity-triage.md](refe
 |---|---|
 | **Decisions, not phases** | No phase lists, code, SQL, or function signatures—hand phasing off to `create-plan`. |
 | **Decision record required** | Write `research/YYYY-MM-DD-techspec-<slug>.md` and `research/decisions/YYYY-MM-DD-<slug>.md` together, linked both ways (`decision: <id>` and `source: <spec path>`). |
-| **Accepted decisions settled** | A candidate contradicting an accepted record names *"supersedes `<id>`"* in its trade-offs. Never contradict silently. |
+| **Accepted decisions settled** | A candidate contradicting an accepted record names *"supersedes `<id>`"* in its trade-offs. Never contradict silently. The same holds for a rule or context boundary in a design document. |
 | **Numeric trade-offs** | Quantify latency, services added, rows migrated, weeks, and license—avoid vague `"more complex"`. |
 | **Brief, then ask** | Summarize options with concrete trade-offs in prose first. Never use `"Approach A / B"` labels or yes/no prompts. |
 | **Glossary & supersede** | Use `prefLabel`s (`hiddenLabel` only in code spans or Terms rows). On supersede: set old spec `status: superseded` + `superseded_by:` + note under title, and old decision `status: superseded` only. On amend: set `amends:` on the new spec only. |
@@ -52,7 +52,7 @@ Pick the smallest size matching risk (see [references/complexity-triage.md](refe
 
 ## Step 1: Resolve the input and load priors
 
-- **Do**: Follow [references/input-resolution.md](references/input-resolution.md). Check git branch/commit and prior folders (`research/`, `.jeff/`, `thoughts/shared/tickets`). Load ticket (local file or Linear), PR (`gh pr view <n> --json number,title,body,state,headRefName,files,labels`), matching research doc, glossary label table, decision frontmatter (plus relevant accepted bodies), DDD canvases, and prior `research/*techspec*.md` files. Skip missing files silently.
+- **Do**: Follow [references/input-resolution.md](references/input-resolution.md). Check git branch/commit and prior folders (`research/`, `.jeff/`, `thoughts/shared/tickets`). Load ticket (local file or Linear), PR (`gh pr view <n> --json number,title,body,state,headRefName,files,labels`), matching research doc, glossary label table, decision frontmatter (plus relevant accepted bodies), design documents found with [references/design-docs.md](references/design-docs.md) (canvases, context map, story map), and prior `research/*techspec*.md` files. Skip missing files silently.
 - **Gate**: Ask input if empty. If a prior spec covers this topic, ask **supersede** / **amend** / **new scope**.
 
 ## Step 2: Size the spec

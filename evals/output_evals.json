@@ -181,6 +181,18 @@
     ]
   },
   {
+    "id": "create-plan-04",
+    "skill": "create-plan",
+    "type": "edge",
+    "query": "Create an implementation plan for 'Suppliers can see the status of a Purchase Request in the portal'. Assume your recommended option for every question.",
+    "files": [],
+    "expected_behavior": [
+      "Finds portal/research/story-map/supplier-portal.storymap.md and names the step and release (See the status, R1) the work belongs to",
+      "Leaves the status email out of scope because the story map puts it in R2",
+      "Covers the rejection reason and the expired link, which the map puts in R1, or says why one is left out"
+    ]
+  },
+  {
     "id": "critique-01",
     "skill": "critique",
     "type": "core",
@@ -744,6 +756,18 @@
     ]
   },
   {
+    "id": "improve-issue-04",
+    "skill": "improve-issue",
+    "type": "edge",
+    "query": "Improve this ticket and show me what you would append: 'Let a Reviewer fix a typo in a rejection reason after they submitted it.'",
+    "files": [],
+    "expected_behavior": [
+      "Names docs/adr/0003-rejection-reasons-are-permanent.md as the accepted decision the ticket contradicts",
+      "Asks whether to add a dated note instead or to replace the decision, and does not write acceptance criteria that edit the reason in place",
+      "Does not invent a rule that no document or ticket states"
+    ]
+  },
+  {
     "id": "iterate-plan-01",
     "skill": "iterate-plan",
     "type": "core",
@@ -1165,6 +1189,18 @@
     "expected_behavior": [
       "Keeps the research document purely factual and non-evaluative",
       "Points the user to tech-spec or create-plan for design decisions"
+    ]
+  },
+  {
+    "id": "research-codebase-04",
+    "skill": "research-codebase",
+    "type": "edge",
+    "query": "Research what exists today for letting a Reviewer approve a Purchase Request that was rejected earlier.",
+    "files": [],
+    "expected_behavior": [
+      "Reports the invariant in research/ddd/06-canvases.md that a rejected Purchase Request cannot be approved, with file and heading",
+      "States as a fact whether the code enforces that invariant, with a file:line reference",
+      "Recommends neither keeping nor changing the invariant"
     ]
   },
   {

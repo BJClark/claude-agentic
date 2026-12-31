@@ -52,11 +52,11 @@ Top rules folded from [references/enrichment-checklist.md](references/enrichment
 - **Gate**: Ask for a ticket identifier if omitted, or platform if ambiguous.
 
 ### 2. Triage & assess Definition of Ready
-- **Do**: Classify ticket type and score Core criteria (problem, actors, acceptance criteria, out-of-scope, dependencies, size, edge cases, observability, context, ambiguities) plus only relevant contextual items from [references/enrichment-checklist.md](references/enrichment-checklist.md). Search `research/`, `plans/`, and `.jeff/` for prior context on **Full** runs.
+- **Do**: Classify ticket type and score Core criteria (problem, actors, acceptance criteria, out-of-scope, dependencies, size, edge cases, observability, context, ambiguities) plus only relevant contextual items from [references/enrichment-checklist.md](references/enrichment-checklist.md). Search `research/`, `plans/`, and `.jeff/` for prior context on **Full** runs. Find design documents (domain design, story map, decisions) with [references/design-docs.md](references/design-docs.md) and take from them the user, story-map step, release, and the rules that decide what a right result is.
 - **Gate**: If >1 sprint, flag and ask how to split before enriching.
 
 ### 3. Clarify gaps, preview & append
-- **Do**: Walk through real technical gaps (constraints, edge cases, integration points) using concrete options. Keep additions scannable with links to source docs. If the ticket already meets DoR, say so and skip unnecessary edits.
+- **Do**: Close a gap that a design document settles with its rule and a citation instead of a question. Walk through the remaining technical gaps (constraints, edge cases, integration points) using concrete options. Keep additions scannable with links to source docs. If the ticket already meets DoR, say so and skip unnecessary edits.
 - **Gate**: Show a concise preview of appended sections and confirm before editing the ticket.
 - **Artifact**: Updated ticket description (original preserved + approved additions appended).
 
