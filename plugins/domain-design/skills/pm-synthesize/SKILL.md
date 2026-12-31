@@ -31,6 +31,7 @@ Discover artifacts → Parse map layout (jeff 0.4+ or legacy) → Enrich (DDD/BD
 | **Story map is backbone** | Optional DDD, BDD, and opportunity docs enrich issues—never invent stories absent from the map. |
 | **No Linear writes** | Output `research/pm/build-plan.md` only; live creation belongs to `pm` / `linear` / `linear-pm`. |
 | **Bounded descriptions** | 3–6 lines per issue linking artifact paths rather than copying full docs. |
+| **Missing facts stay missing** | `Done when`, `Out of scope` and `Depends on` come from the artifacts; write `?` when they don't say. |
 | **Conservative states** | `Backlog` (minimal) · `Todo` (activity context, no AC) · `Ready for Research` (both DDD enrichment AND BDD AC). |
 | **No map = stop** | Never fabricate features if `.jeff/*STORY_MAP*.md` is missing. |
 

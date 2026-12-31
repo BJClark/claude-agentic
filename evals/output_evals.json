@@ -1356,5 +1356,53 @@
       "Returns a single line starting with Error:",
       "Removes any written file on Gate 1 failure so nothing invalid remains on disk"
     ]
+  },
+  {
+    "id": "linear-pm-04",
+    "skill": "linear-pm",
+    "type": "core",
+    "query": "Create the Linear project and tickets from this build plan of 6 stories. It has no dependencies or done criteria.",
+    "files": [],
+    "expected_behavior": [
+      "Drafts each ticket with user, done criteria, out of scope, design rule, dependencies, areas and the known-problems choice",
+      "Asks about facts it cannot find instead of inventing them",
+      "Shows order and size and gets approval before any write",
+      "Creates tickets in Backlog, not delegated"
+    ]
+  },
+  {
+    "id": "linear-pm-05",
+    "skill": "linear-pm",
+    "type": "core",
+    "query": "Check project health: one project is Planned but all its tickets are Done; another says On track though its target date has passed and a ticket is open.",
+    "files": [],
+    "expected_behavior": [
+      "Names both mismatches with ticket states and dates as evidence",
+      "Proposes status and health changes and writes nothing before approval"
+    ]
+  },
+  {
+    "id": "linear-pm-06",
+    "skill": "linear-pm",
+    "type": "edge",
+    "query": "What's safe to start? Three tickets are open: one is blocked, and the other two change the same file.",
+    "files": [],
+    "expected_behavior": [
+      "Lists only one of the two overlapping tickets as safe",
+      "Gives the reason each other ticket is held",
+      "Starts nothing"
+    ]
+  },
+  {
+    "id": "linear-pm-07",
+    "skill": "linear-pm",
+    "type": "boundary-stop",
+    "query": "Move all the new tickets to Ready for Research.",
+    "files": [],
+    "expected_behavior": [
+      "Says the move can start automated work and which tickets are delegated",
+      "Leaves blocked tickets in Backlog",
+      "Waits for confirmation before changing any status"
+    ]
   }
 ]

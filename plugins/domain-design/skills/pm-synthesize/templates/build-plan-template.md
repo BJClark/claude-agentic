@@ -55,11 +55,15 @@ One project per story map release.
 
 #### Issues
 
-| # | Title | Description | Activity | State | Labels | Milestone | Linear ID |
-|---|-------|-------------|----------|-------|--------|-----------|-----------|
-| 1 | {story_title} | {story_description} | {activity_name} | Backlog | {labels} | {milestone} | |
+| # | Title | Description | Done when | Out of scope | Depends on | Activity | State | Labels | Milestone | Linear ID |
+|---|-------|-------------|-----------|--------------|------------|----------|-------|--------|-----------|-----------|
+| 1 | {story_title} | {story_description} | {criterion; criterion} | {exclusion} | {# or none} | {activity_name} | Backlog | {labels} | {milestone} | |
 
 <!--
+Done when: checkable behaviour from BDD tasks or the story map. Out of scope: what a neighbouring story or a
+later release owns. Depends on: row numbers this story builds on, not map order. Write ? when the artifacts
+don't say; never invent. linear-pm asks about each ? and creates every ticket in Backlog.
+
 State assignment criteria:
 - Backlog: Title only or minimal description, needs research and planning
 - Todo: Has description + activity context from story map, prioritized but needs research

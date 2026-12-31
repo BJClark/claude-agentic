@@ -45,4 +45,4 @@ Check .jeff/*STORY_MAP*.md + research/pm/build-plan.md → Resume/fresh gate
 - **Gate**: Present `research/pm/build-plan.md` and ask: **approve** (proceed to Linear creation if configured), **iterate** (re-run `pm-synthesize` with feedback), or **stop here**.
 
 ### 3. Completion summary
-- Report `research/pm/build-plan.md` and next steps (team review, `linear` / `linear-pm` creation, or manual export).
+- Report `research/pm/build-plan.md` and next steps (team review, `linear-pm` to create the project and tickets, or manual export).
